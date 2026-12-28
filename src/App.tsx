@@ -5,8 +5,10 @@ import { Giris } from './ekranlar/Giris'
 import { Hedefim } from './ekranlar/Hedefim'
 import { Hesabim } from './ekranlar/Hesabim'
 import { OgrenciBugun } from './ekranlar/OgrenciBugun'
+import { OgrenciDenemeler } from './ekranlar/OgrenciDenemeler'
 import { OgrenciDetay } from './ekranlar/OgrenciDetay'
 import { OgrenciGecmis } from './ekranlar/OgrenciGecmis'
+import { OgrenciKitaplar } from './ekranlar/OgrenciKitaplar'
 import { OgrenciProgram } from './ekranlar/OgrenciProgram'
 import { OgretmenOgrenciler } from './ekranlar/OgretmenOgrenciler'
 import { YoneticiHesaplar } from './ekranlar/YoneticiHesaplar'
@@ -72,6 +74,22 @@ function UygulamaYollari() {
           element={
             <RolKapisi roller={['ogrenci']}>
               <OgrenciProgram />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/denemeler"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <OgrenciDenemeler />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/kitaplar"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <OgrenciKitaplar />
             </RolKapisi>
           }
         />

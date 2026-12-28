@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { gununSozu } from '../sozler'
 import { bugun } from '../tarih'
 import type { Hedef } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
@@ -154,6 +155,11 @@ export function Hedefim() {
           )}
         </section>
       )}
+
+      <figure className="gunun-sozu" aria-label="Günün sözü">
+        <figcaption className="hedef-etiket">Günün sözü</figcaption>
+        <p className="gunun-sozu__metin">{gununSozu(bugun())}</p>
+      </figure>
 
       {kayitMesaji && !duzenliyor && (
         <p className="bilgi-kutusu" role="status">

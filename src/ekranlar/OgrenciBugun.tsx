@@ -348,6 +348,12 @@ export function OgrenciBugun() {
             ))}
           </div>
         )}
+
+        <div className="bolum-alt-baglanti">
+          <Link to="/gecmis" className="baglanti-kucuk">
+            Bütün kayıtlarım →
+          </Link>
+        </div>
       </section>
     </div>
   )

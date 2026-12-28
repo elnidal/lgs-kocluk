@@ -46,19 +46,19 @@ export function Cerceve({ children }: { children: ReactNode }) {
             aktifMi: p => p === '/program',
           },
           {
+            yol: '/denemeler',
+            etiket: 'Denemeler',
+            aktifMi: p => p === '/denemeler',
+          },
+          {
+            yol: '/kitaplar',
+            etiket: 'Kitaplar',
+            aktifMi: p => p === '/kitaplar',
+          },
+          {
             yol: '/hedefim',
             etiket: 'Hedefim',
             aktifMi: p => p === '/hedefim',
-          },
-          {
-            yol: '/gecmis',
-            etiket: 'Geçmiş',
-            aktifMi: p => p === '/gecmis',
-          },
-          {
-            yol: '/hesabim',
-            etiket: 'Hesabım',
-            aktifMi: p => p === '/hesabim',
           },
         ]
       : profil.rol === 'yonetici'
@@ -129,10 +129,26 @@ export function Cerceve({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="ust-kullanici">
-            <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
-            <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
-          </div>
+          {profil.rol === 'ogrenci' ? (
+            <Link
+              to="/hesabim"
+              className={
+                pathname === '/hesabim'
+                  ? 'ust-kullanici ust-kullanici--baglanti ust-kullanici--aktif'
+                  : 'ust-kullanici ust-kullanici--baglanti'
+              }
+              aria-label="Hesabım"
+              aria-current={pathname === '/hesabim' ? 'page' : undefined}
+            >
+              <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
+              <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
+            </Link>
+          ) : (
+            <div className="ust-kullanici">
+              <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
+              <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
+            </div>
+          )}
         </div>
       </header>
 

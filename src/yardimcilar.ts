@@ -409,6 +409,13 @@ export function zamanMetni(iso: string, referans = bugun()): string {
   return `${kisaTarih(tarih, referans)} · ${saat}`
 }
 
+/** Kısa tarih + yıl: '24 Ara 2026'. */
+export function tarihKisaYil(tarih: string): string {
+  const d = new Date(`${tarih}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return tarih
+  return `${d.getUTCDate()} ${AY_KISA[d.getUTCMonth()] ?? ''} ${d.getUTCFullYear()}`
+}
+
 /** LGS neti: üç yanlış bir doğruyu götürür. Yuvarlama yalnız gösterirken yapılır. */
 export function netHesapla(sonuclar: { dogru: number; yanlis: number }[]): number {
   const dogru = sonuclar.reduce((t, s) => t + s.dogru, 0)

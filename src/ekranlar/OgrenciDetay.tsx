@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { DenemeCizelgesi } from '../parcalar/DenemeCizelgesi'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
+import { KitapKarti } from '../parcalar/KitapKarti'
 import { OgrenciProgramSekmesi } from '../parcalar/OgrenciProgramSekmesi'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Hedef, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
+import type { Deneme, Ders, Hedef, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   hataMetni,
@@ -17,11 +19,17 @@ import {
   uyariDurumu,
 } from '../yardimcilar'
 
+type DetayBolumu = 'durum' | 'program' | 'denemeler' | 'kitaplar'
+
 export function OgrenciDetay() {
   const { veri } = useOturum()
   const { id } = useParams<{ id: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const bolum = searchParams.get('bolum') === 'program' ? 'program' : 'durum'
+  const hamBolum = searchParams.get('bolum')
+  const bolum: DetayBolumu =
+    hamBolum === 'program' || hamBolum === 'denemeler' || hamBolum === 'kitaplar'
+      ? hamBolum
+      : 'durum'
 
   const [ogrenci, setOgrenci] = useState<Profil | null>(null)
   const [profiller, setProfiller] = useState<Profil[]>([])
@@ -30,6 +38,8 @@ export function OgrenciDetay() {
   const [dersler, setDersler] = useState<Ders[]>([])
   const [konular, setKonular] = useState<Konu[]>([])
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
+  const [denemeler, setDenemeler] = useState<Deneme[]>([])
+  const [denemeHatasi, setDenemeHatasi] = useState<string | null>(null)
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefHatasi, setHedefHatasi] = useState(false)
@@ -48,7 +58,7 @@ export function OgrenciDetay() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [prf, ozetler, d, k, ky, ka, hedefSonuc] = await Promise.all([
+      const [prf, ozetler, d, k, ky, ka, hedefSonuc, denemeSonuc] = await Promise.all([
         veri.profiller(),
         veri.ogrenciOzetleri(),
         veri.dersler(),
@@ -58,6 +68,10 @@ export function OgrenciDetay() {
         veri.hedef(id).then(
           veriHedef => ({ ok: true as const, veri: veriHedef }),
           () => ({ ok: false as const, veri: null }),
+        ),
+        veri.denemeler(id).then(
+          liste => ({ ok: true as const, veri: liste, hata: null }),
+          err => ({ ok: false as const, veri: [] as Deneme[], hata: hataMetni(err, 'Denemeler yüklenemedi.') }),
         ),
       ])
       const bulunan = prf.find(p => p.id === id && p.rol === 'ogrenci') ?? null
@@ -76,6 +90,8 @@ export function OgrenciDetay() {
       setKayitlar(ka)
       setHedef(hedefSonuc.veri)
       setHedefHatasi(!hedefSonuc.ok)
+      setDenemeler(denemeSonuc.veri)
+      setDenemeHatasi(denemeSonuc.ok ? null : denemeSonuc.hata)
     } catch (err) {
       setHata(hataMetni(err, 'Öğrenci bilgileri yüklenemedi.'))
     } finally {
@@ -163,7 +179,7 @@ export function OgrenciDetay() {
         </div>
       </section>
 
-      <div className="sekme-cubugu" role="tablist" aria-label="Öğrenci sayfası bölümleri">
+      <div className="sekme-cubugu sekme-cubugu--dort" role="tablist" aria-label="Öğrenci sayfası bölümleri">
         <button
           type="button"
           role="tab"
@@ -180,7 +196,25 @@ export function OgrenciDetay() {
           className={bolum === 'program' ? 'sekme sekme--aktif' : 'sekme'}
           onClick={() => setSearchParams({ bolum: 'program' })}
         >
-          Program ve notlar
+          Program
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={bolum === 'denemeler'}
+          className={bolum === 'denemeler' ? 'sekme sekme--aktif' : 'sekme'}
+          onClick={() => setSearchParams({ bolum: 'denemeler' })}
+        >
+          Denemeler
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={bolum === 'kitaplar'}
+          className={bolum === 'kitaplar' ? 'sekme sekme--aktif' : 'sekme'}
+          onClick={() => setSearchParams({ bolum: 'kitaplar' })}
+        >
+          Kitaplar
         </button>
       </div>
 
@@ -192,6 +226,90 @@ export function OgrenciDetay() {
           konular={konular}
           profiller={profiller}
         />
+      ) : bolum === 'denemeler' ? (
+        denemeHatasi ? (
+          <HataKutusu ileti={denemeHatasi} tekrarDene={() => void yukle()} />
+        ) : (
+          <DenemeCizelgesi
+            denemeler={denemeler}
+            dersler={dersler}
+            saltOkunur
+            bosAciklama="Öğrenci deneme sonucu girdiğinde çizelge burada görünecek."
+          />
+        )
+      ) : bolum === 'kitaplar' ? (
+        kaynaklar.length === 0 ? (
+          <BosDurum
+            baslik="Henüz kitap kaydı yok."
+            aciklama="Öğrenci kitap eklediğinde ilerlemesi burada görünecek."
+          />
+        ) : (
+          <div className="sayfa-yigin">
+            {(() => {
+              const devamEdenler = kaynaklar.filter(k => k.bitis === null)
+              const bitenler = kaynaklar
+                .filter(k => k.bitis !== null)
+                .sort(
+                  (a, b) =>
+                    (b.bitis ?? '').localeCompare(a.bitis ?? '') ||
+                    a.ad.localeCompare(b.ad, 'tr'),
+                )
+              return (
+                <>
+                  <section className="bolum" aria-labelledby="detay-devam-kitaplar">
+                    <div className="bolum-ust">
+                      <h2 id="detay-devam-kitaplar" className="bolum-baslik">
+                        Devam edenler
+                      </h2>
+                      <span className="ikincil-yazi sayisal">{devamEdenler.length} kitap</span>
+                    </div>
+                    {devamEdenler.length === 0 ? (
+                      <div className="gorev-bos-satir">
+                        <p className="ikincil-yazi">Devam eden kitap yok.</p>
+                      </div>
+                    ) : (
+                      <div className="kitap-listesi">
+                        {devamEdenler.map(k => (
+                          <KitapKarti
+                            key={k.id}
+                            kaynak={k}
+                            dersler={dersler}
+                            saltOkunur
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="bolum" aria-labelledby="detay-biten-kitaplar">
+                    <div className="bolum-ust">
+                      <h2 id="detay-biten-kitaplar" className="bolum-baslik">
+                        Bitenler
+                      </h2>
+                      <span className="ikincil-yazi sayisal">{bitenler.length} kitap</span>
+                    </div>
+                    {bitenler.length === 0 ? (
+                      <div className="gorev-bos-satir">
+                        <p className="ikincil-yazi">Henüz bitmiş kitap yok.</p>
+                      </div>
+                    ) : (
+                      <div className="kitap-listesi">
+                        {bitenler.map(k => (
+                          <KitapKarti
+                            key={k.id}
+                            kaynak={k}
+                            dersler={dersler}
+                            saltOkunur
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </>
+              )
+            })()}
+          </div>
+        )
       ) : (
         <>
           <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">

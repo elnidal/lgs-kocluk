@@ -1,29 +1,34 @@
 import { bugun, gunEkle } from '../tarih'
 import { haftaPazartesi } from '../yardimcilar'
 import type {
+  Birim,
+  Deneme,
+  DenemeSonucu,
   Ders,
   Donut,
   Gorev,
   Hedef,
   Kayit,
   Kaynak,
+  KaynakBilgisi,
   Konu,
   OgrenciOzet,
   Profil,
   Rol,
   VeriKaynagi,
+  YeniDeneme,
   YeniGorev,
   YeniHesap,
   YeniKayit,
 } from './arayuz'
 
 const DERSLER: readonly Ders[] = [
-  { id: 1, ad: 'Türkçe', sira: 1 },
-  { id: 2, ad: 'Matematik', sira: 2 },
-  { id: 3, ad: 'Fen Bilimleri', sira: 3 },
-  { id: 4, ad: 'T.C. İnkılap Tarihi ve Atatürkçülük', sira: 4 },
-  { id: 5, ad: 'Din Kültürü ve Ahlak Bilgisi', sira: 5 },
-  { id: 6, ad: 'İngilizce', sira: 6 },
+  { id: 1, ad: 'Türkçe', sira: 1, deneme_soru: 20 },
+  { id: 2, ad: 'Matematik', sira: 2, deneme_soru: 20 },
+  { id: 3, ad: 'Fen Bilimleri', sira: 3, deneme_soru: 20 },
+  { id: 4, ad: 'T.C. İnkılap Tarihi ve Atatürkçülük', sira: 4, deneme_soru: 10 },
+  { id: 5, ad: 'Din Kültürü ve Ahlak Bilgisi', sira: 5, deneme_soru: 10 },
+  { id: 6, ad: 'İngilizce', sira: 6, deneme_soru: 10 },
 ]
 
 const KONU_ADLARI: ReadonlyArray<[number, readonly string[]]> = [
@@ -153,11 +158,17 @@ const ORNEK_NOTLAR: readonly (string | null)[] = [
   'Boş bıraktıklarımı koçuma soracağım.',
 ]
 
-const KAYNAK_SABLONLARI: ReadonlyArray<{ ders_id: number | null; ad: string }> = [
-  { ders_id: 2, ad: 'Örnek Matematik Soru Bankası' },
-  { ders_id: 3, ad: 'Örnek Fen Bilimleri Test Kitabı' },
-  { ders_id: 1, ad: 'Örnek Türkçe Paragraf Bankası' },
-  { ders_id: null, ad: 'Örnek LGS Genel Deneme Fasikülü' },
+const KAYNAK_SABLONLARI: ReadonlyArray<{
+  ders_id: number | null
+  ad: string
+  birim: Birim
+  toplam: number | null
+}> = [
+  { ders_id: 2, ad: 'Örnek Matematik Soru Bankası', birim: 'test', toplam: 40 },
+  { ders_id: 3, ad: 'Örnek Fen Bilimleri Test Kitabı', birim: 'sayfa', toplam: 220 },
+  { ders_id: 1, ad: 'Örnek Türkçe Paragraf Bankası', birim: 'test', toplam: null },
+  { ders_id: null, ad: 'Örnek LGS Genel Deneme Fasikülü', birim: 'deneme', toplam: 10 },
+  { ders_id: 4, ad: 'Örnek İnkılap Tarihi Soru Bankası', birim: 'test', toplam: 25 },
 ]
 
 const ORNEK_HEDEFLER: readonly Hedef[] = [
@@ -209,6 +220,9 @@ const VARSAYILAN_SIFRE = 'deneme123'
 const KULLANICI_ADI_DESENI = /^[a-z0-9._]{3,30}$/
 const TARIH_DESENI = /^\d{4}-\d{2}-\d{2}$/
 const GECERLI_ROLLER: readonly Rol[] = ['ogrenci', 'ogretmen', 'yonetici']
+const GECERLI_BIRIMLER: readonly Birim[] = ['test', 'sayfa', 'deneme']
+const DENEME_EN_ERKEN = '2026-08-01'
+const DENEME_YOK = 'Deneme değiştirilemedi. Silinmiş olabilir.'
 const GOREV_YOK = 'Görev değiştirilemedi. Silinmiş olabilir ya da bu öğrencinin koçu değilsin.'
 
 const GENEL_GOREV_SABLONLARI: ReadonlyArray<{
@@ -330,6 +344,7 @@ export function demoKaynagi(): VeriKaynagi {
 
   const sifreler = new Map<string, string>(profilListesi.map(p => [p.id, VARSAYILAN_SIFRE]))
   const kaynakListesi: Kaynak[] = []
+  const denemeListesi: Deneme[] = []
   const kayitListesi: Kayit[] = []
   const hedefler = new Map<string, Hedef>()
   const gorevListesi: Gorev[] = []
@@ -343,6 +358,7 @@ export function demoKaynagi(): VeriKaynagi {
 
   let sonrakiProfilNo = 1
   let sonrakiKaynakId = 1
+  let sonrakiDenemeId = 1
   let sonrakiKayitId = 1
   let sonrakiGorevId = 1
   let sonrakiDonutId = 1
@@ -353,18 +369,50 @@ export function demoKaynagi(): VeriKaynagi {
 
     const ogrenciKaynaklari: Kaynak[] = []
     if (duzen !== 'kayitsiz') {
-      const kaynakSayisi = duzen === 'duzenli' ? 4 : 3
+      const kaynakSayisi = i === 1 ? 5 : duzen === 'duzenli' ? 4 : 3
       for (let k = 0; k < kaynakSayisi; k++) {
         const sablon = KAYNAK_SABLONLARI[k]
         if (!sablon) continue
+
+        let biten = 0
+        let bitis: string | null = null
+        if (i === 1) {
+          if (k === 0) biten = 24
+          else if (k === 1) biten = 145
+          else if (k === 2) biten = 18
+          else if (k === 3) biten = 6
+          else {
+            biten = sablon.toplam ?? 25
+            bitis = gunEkle(simdi, -11)
+          }
+        } else {
+          const bitmisMi = k === kaynakSayisi - 1 && (i % 3 === 0 || (duzen === 'duzenli' && i % 2 === 0))
+          if (bitmisMi) {
+            biten = sablon.toplam ?? tamSayi(18, 35)
+            bitis = gunEkle(simdi, -tamSayi(3, 24))
+          } else if (sablon.toplam !== null) {
+            const oran = duzen === 'duzenli' ? 0.45 + rng() * 0.4 : 0.15 + rng() * 0.45
+            biten = Math.min(sablon.toplam - 1, Math.max(1, Math.round(sablon.toplam * oran)))
+          } else {
+            biten = tamSayi(6, 28)
+          }
+        }
+
         const kaynak: Kaynak = {
           id: sonrakiKaynakId++,
           ogrenci_id: ogrenciId,
           ders_id: sablon.ders_id,
           ad: sablon.ad,
+          birim: sablon.birim,
+          toplam: sablon.toplam,
+          biten,
+          bitis,
         }
         kaynakListesi.push(kaynak)
-        ogrenciKaynaklari.push(kaynak)
+        // ogrenci1'in bitmiş 5. kitabı çalışma kayıtlarında kullanılmasın (silme testi için)
+        if (!(i === 1 && k === 4)) {
+          ogrenciKaynaklari.push(kaynak)
+        }
       }
     }
 
@@ -434,6 +482,147 @@ export function demoKaynagi(): VeriKaynagi {
           aciklama,
         })
       }
+    }
+  }
+
+  // Uydurma denemeler: ogrenci1'de 6 deneme (5 genel + 1 branş), diğer öğrencilerin çoğunda 3-6 genel deneme, birkaçında branş denemesi.
+  function denemeTarihi(geriGun: number): string {
+    const t = gunEkle(simdi, -geriGun)
+    return t < DENEME_EN_ERKEN ? DENEME_EN_ERKEN : t
+  }
+
+  function rastgeleDenemeSonucu(dersId: number, basariTabani: number): DenemeSonucu {
+    const soru = DERSLER.find(d => d.id === dersId)?.deneme_soru ?? 10
+    const oran = Math.min(0.95, Math.max(0.35, basariTabani + (rng() - 0.5) * 0.18))
+    const dogru = Math.min(soru, Math.max(0, Math.round(soru * oran)))
+    const kalan = soru - dogru
+    const yanlis = Math.min(kalan, Math.round(kalan * (0.45 + rng() * 0.4)))
+    const bos = kalan - yanlis
+    return { ders_id: dersId, dogru, yanlis, bos }
+  }
+
+  const ogrenci1Denemeleri: ReadonlyArray<{
+    geriGun: number
+    ad: string
+    aciklama: string | null
+    sonuclar: readonly DenemeSonucu[]
+  }> = [
+    {
+      geriGun: 56,
+      ad: 'Örnek Kurumsal Deneme 1',
+      aciklama: 'Süre yönetiminde matematik bölümünde biraz zorlandım.',
+      sonuclar: [
+        { ders_id: 1, dogru: 15, yanlis: 3, bos: 2 },
+        { ders_id: 2, dogru: 12, yanlis: 4, bos: 4 },
+        { ders_id: 3, dogru: 15, yanlis: 3, bos: 2 },
+        { ders_id: 4, dogru: 8, yanlis: 1, bos: 1 },
+        { ders_id: 5, dogru: 8, yanlis: 2, bos: 0 },
+        { ders_id: 6, dogru: 7, yanlis: 2, bos: 1 },
+      ],
+    },
+    {
+      geriGun: 43,
+      ad: 'Örnek Kurumsal Deneme 2',
+      aciklama: null,
+      sonuclar: [
+        { ders_id: 1, dogru: 16, yanlis: 3, bos: 1 },
+        { ders_id: 2, dogru: 13, yanlis: 3, bos: 4 },
+        { ders_id: 3, dogru: 16, yanlis: 2, bos: 2 },
+        { ders_id: 4, dogru: 8, yanlis: 2, bos: 0 },
+        { ders_id: 5, dogru: 9, yanlis: 1, bos: 0 },
+        { ders_id: 6, dogru: 8, yanlis: 1, bos: 1 },
+      ],
+    },
+    {
+      geriGun: 31,
+      ad: 'Örnek Kurumsal Deneme 3',
+      aciklama: 'Türkçe paragraf sorularını daha hızlı bitirdim.',
+      sonuclar: [
+        { ders_id: 1, dogru: 17, yanlis: 2, bos: 1 },
+        { ders_id: 2, dogru: 14, yanlis: 3, bos: 3 },
+        { ders_id: 3, dogru: 16, yanlis: 3, bos: 1 },
+        { ders_id: 4, dogru: 9, yanlis: 1, bos: 0 },
+        { ders_id: 5, dogru: 8, yanlis: 1, bos: 1 },
+        { ders_id: 6, dogru: 8, yanlis: 1, bos: 1 },
+      ],
+    },
+    {
+      geriGun: 21,
+      ad: 'Sayısal Branş Denemesi 1',
+      aciklama: 'Yalnız Matematik ve Fen Bilimleri çözüldü.',
+      sonuclar: [
+        { ders_id: 2, dogru: 16, yanlis: 2, bos: 2 },
+        { ders_id: 3, dogru: 17, yanlis: 2, bos: 1 },
+      ],
+    },
+    {
+      geriGun: 13,
+      ad: 'Örnek Kurumsal Deneme 4',
+      aciklama: 'Fen deney sorularındaki 2 yanlışı tekrar çözdüm.',
+      sonuclar: [
+        { ders_id: 1, dogru: 17, yanlis: 2, bos: 1 },
+        { ders_id: 2, dogru: 15, yanlis: 3, bos: 2 },
+        { ders_id: 3, dogru: 17, yanlis: 2, bos: 1 },
+        { ders_id: 4, dogru: 9, yanlis: 1, bos: 0 },
+        { ders_id: 5, dogru: 9, yanlis: 1, bos: 0 },
+        { ders_id: 6, dogru: 8, yanlis: 2, bos: 0 },
+      ],
+    },
+    {
+      geriGun: 3,
+      ad: 'Örnek Kurumsal Deneme 5',
+      aciklama: 'Süreyi iyi kullandım, son 10 dakikada boşlara döndüm.',
+      sonuclar: [
+        { ders_id: 1, dogru: 18, yanlis: 1, bos: 1 },
+        { ders_id: 2, dogru: 16, yanlis: 2, bos: 2 },
+        { ders_id: 3, dogru: 18, yanlis: 2, bos: 0 },
+        { ders_id: 4, dogru: 9, yanlis: 1, bos: 0 },
+        { ders_id: 5, dogru: 9, yanlis: 0, bos: 1 },
+        { ders_id: 6, dogru: 9, yanlis: 1, bos: 0 },
+      ],
+    },
+  ]
+
+  for (const d of ogrenci1Denemeleri) {
+    denemeListesi.push({
+      id: sonrakiDenemeId++,
+      ogrenci_id: 'ogrenci-1',
+      tarih: denemeTarihi(d.geriGun),
+      ad: d.ad,
+      aciklama: d.aciklama,
+      sonuclar: d.sonuclar.map(s => ({ ...s })),
+    })
+  }
+
+  for (let i = 2; i <= 23; i++) {
+    const ogrenciId = `ogrenci-${i}`
+    const duzen = ogrenciDuzeni(i)
+    const taban = duzen === 'duzenli' ? 0.76 : duzen === 'orta' ? 0.65 : 0.56
+    const genelSayi = duzen === 'duzenli' ? tamSayi(4, 6) : tamSayi(3, 5)
+
+    for (let g = 0; g < genelSayi; g++) {
+      const geriGun = (genelSayi - g) * 11 + tamSayi(0, 3)
+      const ilerleme = g * 0.02
+      denemeListesi.push({
+        id: sonrakiDenemeId++,
+        ogrenci_id: ogrenciId,
+        tarih: denemeTarihi(geriGun),
+        ad: `Örnek Genel Deneme ${g + 1}`,
+        aciklama: g === genelSayi - 1 && i % 3 === 0 ? 'Yanlış soruları tekrar inceledim.' : null,
+        sonuclar: DERSLER.map(d => rastgeleDenemeSonucu(d.id, taban + ilerleme)),
+      })
+    }
+
+    if (i === 2 || i === 4 || i === 7 || i === 11 || i === 15) {
+      const bransDersleri = i % 2 === 0 ? [2, 3] : [1, 4, 6]
+      denemeListesi.push({
+        id: sonrakiDenemeId++,
+        ogrenci_id: ogrenciId,
+        tarih: denemeTarihi(tamSayi(5, 16)),
+        ad: i % 2 === 0 ? 'Sayısal Branş Denemesi' : 'Sözel Branş Denemesi',
+        aciklama: null,
+        sonuclar: bransDersleri.map(dersId => rastgeleDenemeSonucu(dersId, taban + 0.03)),
+      })
     }
   }
 
@@ -796,26 +985,192 @@ export function demoKaynagi(): VeriKaynagi {
         .map(k => ({ ...k }))
     },
 
-    async kaynakEkle(ad, dersId) {
+    async kaynakEkle(ad, dersId, ek) {
       const ben = aktifKullanici()
       if (ben.rol !== 'ogrenci') {
-        throw new Error('Bu işlem için yetkin yok ya da tarih 7 günden eski.')
+        throw new Error('Bu işlem için yetkin yok.')
       }
       const temiz = ad.trim()
       if (temiz.length < 2 || temiz.length > 100) {
-        throw new Error('Kaynak adı 2 ile 100 karakter arasında olmalı.')
+        throw new Error('Kitap adı 2 ile 100 karakter arasında olmalı.')
       }
       if (dersId !== null && !DERSLER.some(d => d.id === dersId)) {
-        throw new Error('Bu bilgi başka bir kayıtta kullanılıyor ya da artık yok.')
+        throw new Error('Seçilen ders geçersiz.')
+      }
+      const birim: Birim = ek?.birim ?? 'test'
+      if (!GECERLI_BIRIMLER.includes(birim)) {
+        throw new Error('Geçersiz birim seçildi.')
+      }
+      const toplam = ek?.toplam ?? null
+      if (toplam !== null && (!Number.isInteger(toplam) || toplam < 1 || toplam > 5000)) {
+        throw new Error('Toplam 1 ile 5000 arasında bir tam sayı olmalı.')
       }
       const yeni: Kaynak = {
         id: sonrakiKaynakId++,
         ogrenci_id: ben.id,
         ders_id: dersId,
         ad: temiz,
+        birim,
+        toplam,
+        biten: 0,
+        bitis: null,
       }
       kaynakListesi.push(yeni)
       return { ...yeni }
+    },
+
+    async kaynakGuncelle(id, k: KaynakBilgisi) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      const mevcut = kaynakListesi.find(x => x.id === id && x.ogrenci_id === ben.id)
+      if (!mevcut) {
+        throw new Error('Kitap değiştirilemedi. Silinmiş olabilir.')
+      }
+      const temizAd = typeof k.ad === 'string' ? k.ad.trim() : ''
+      if (temizAd.length < 2 || temizAd.length > 100) {
+        throw new Error('Kitap adı 2 ile 100 karakter arasında olmalı.')
+      }
+      if (k.ders_id !== null && !DERSLER.some(d => d.id === k.ders_id)) {
+        throw new Error('Seçilen ders geçersiz.')
+      }
+      if (!GECERLI_BIRIMLER.includes(k.birim)) {
+        throw new Error('Geçersiz birim seçildi.')
+      }
+      if (k.toplam !== null && (!Number.isInteger(k.toplam) || k.toplam < 1 || k.toplam > 5000)) {
+        throw new Error('Toplam 1 ile 5000 arasında bir tam sayı olmalı.')
+      }
+      if (!Number.isInteger(k.biten) || k.biten < 0 || k.biten > 5000) {
+        throw new Error('Biten sayı 0 ile 5000 arasında olmalı.')
+      }
+      if (k.toplam !== null && k.biten > k.toplam) {
+        throw new Error('Biten sayı toplamdan büyük olamaz.')
+      }
+      if (k.bitis !== null) {
+        if (!gecerliTarihMi(k.bitis) || k.bitis > bugun()) {
+          throw new Error('Bitiş tarihi bugünden ileri olamaz.')
+        }
+      }
+      mevcut.ad = temizAd
+      mevcut.ders_id = k.ders_id
+      mevcut.birim = k.birim
+      mevcut.toplam = k.toplam
+      mevcut.biten = k.biten
+      mevcut.bitis = k.bitis
+    },
+
+    async kaynakSil(id) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      const indeks = kaynakListesi.findIndex(x => x.id === id && x.ogrenci_id === ben.id)
+      if (indeks < 0) {
+        throw new Error('Kitap silinemedi. Zaten silinmiş olabilir.')
+      }
+      if (kayitListesi.some(k => k.kaynak_id === id)) {
+        throw new Error('Bu kitap çalışma kayıtlarında kullanılıyor, silinemez.')
+      }
+      kaynakListesi.splice(indeks, 1)
+    },
+
+    async denemeler(ogrenciId) {
+      const ben = aktifKullanici()
+      if (!personelMi(ben) && !(ben.rol === 'ogrenci' && ben.id === ogrenciId)) {
+        return []
+      }
+      return denemeListesi
+        .filter(d => d.ogrenci_id === ogrenciId)
+        .sort((a, b) => b.tarih.localeCompare(a.tarih) || b.id - a.id)
+        .map(d => ({
+          ...d,
+          sonuclar: d.sonuclar.map(s => ({ ...s })),
+        }))
+    },
+
+    async denemeKaydet(id, d: YeniDeneme) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      const mevcut = id !== null
+        ? denemeListesi.find(x => x.id === id && x.ogrenci_id === ben.id)
+        : null
+      if (id !== null && !mevcut) {
+        throw new Error(DENEME_YOK)
+      }
+      const suAn = bugun()
+      if (!gecerliTarihMi(d.tarih) || d.tarih < DENEME_EN_ERKEN || d.tarih > suAn) {
+        throw new Error('Deneme tarihi 1 Ağustos 2026 ile bugün arasında olmalı.')
+      }
+      const temizAd = typeof d.ad === 'string' ? d.ad.trim() : ''
+      if (temizAd.length < 2 || temizAd.length > 100) {
+        throw new Error('Deneme adı 2 ile 100 karakter arasında olmalı.')
+      }
+      if (d.aciklama !== null && d.aciklama.length > 500) {
+        throw new Error('Not en çok 500 karakter olabilir.')
+      }
+      if (!Array.isArray(d.sonuclar) || d.sonuclar.length === 0) {
+        throw new Error('En az bir ders sonucu girmelisin.')
+      }
+
+      const gorulenDersler = new Set<number>()
+      const temizSonuclar: DenemeSonucu[] = []
+      for (const s of d.sonuclar) {
+        const ders = DERSLER.find(x => x.id === s.ders_id)
+        if (!ders || ders.deneme_soru === null) {
+          throw new Error('Seçilen ders geçersiz.')
+        }
+        if (gorulenDersler.has(s.ders_id)) {
+          throw new Error('Aynı ders bir denemede iki kez girilemez.')
+        }
+        gorulenDersler.add(s.ders_id)
+        if (
+          !Number.isInteger(s.dogru) || s.dogru < 0 ||
+          !Number.isInteger(s.yanlis) || s.yanlis < 0 ||
+          !Number.isInteger(s.bos) || s.bos < 0
+        ) {
+          throw new Error('Doğru, yanlış ve boş sayıları 0 ya da büyük tam sayı olmalı.')
+        }
+        if (s.dogru + s.yanlis + s.bos !== ders.deneme_soru) {
+          throw new Error('Doğru, yanlış ve boş toplamı dersin soru sayısına eşit olmalı.')
+        }
+        temizSonuclar.push({
+          ders_id: s.ders_id,
+          dogru: s.dogru,
+          yanlis: s.yanlis,
+          bos: s.bos,
+        })
+      }
+
+      if (mevcut) {
+        mevcut.tarih = d.tarih
+        mevcut.ad = temizAd
+        mevcut.aciklama = d.aciklama
+        mevcut.sonuclar = temizSonuclar
+      } else {
+        denemeListesi.push({
+          id: sonrakiDenemeId++,
+          ogrenci_id: ben.id,
+          tarih: d.tarih,
+          ad: temizAd,
+          aciklama: d.aciklama,
+          sonuclar: temizSonuclar,
+        })
+      }
+    },
+
+    async denemeSil(id) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      const indeks = denemeListesi.findIndex(x => x.id === id && x.ogrenci_id === ben.id)
+      if (indeks < 0) {
+        throw new Error(DENEME_YOK)
+      }
+      denemeListesi.splice(indeks, 1)
     },
 
     async kayitlar(ogrenciId, baslangic) {
