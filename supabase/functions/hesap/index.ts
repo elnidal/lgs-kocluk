@@ -3,6 +3,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const EPOSTA_ALANI = 'kocluk.local' // src/ayar.ts ile aynı olmalı
+// Yeni tür gizli anahtar; yoksa 2027'de kalkacak eski service_role anahtarı.
+const gizliAnahtar: string = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default
+  ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 const basliklar = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -14,7 +17,7 @@ Deno.serve(async istek => {
   if (istek.method === 'OPTIONS') return new Response('ok', { headers: basliklar })
   if (istek.method !== 'POST') return yanit(405, { hata: 'Geçersiz istek.' })
 
-  const yonetim = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const yonetim = createClient(Deno.env.get('SUPABASE_URL')!, gizliAnahtar, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const jeton = (istek.headers.get('Authorization') ?? '').replace(/^Bearer /i, '')
