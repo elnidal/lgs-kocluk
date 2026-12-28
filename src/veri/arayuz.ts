@@ -15,6 +15,8 @@ export interface OgrenciOzet {
   ogrenci_id: string; ad_soyad: string; koc_id: string | null
   hafta_soru: number; hafta_dk: number; hafta_gun: number; gunler: string[]; son_kayit: string | null
 }
+/** Boş bırakılan alan null'dur. puan: 100-500. */
+export interface Hedef { hayal: string | null; lise: string | null; puan: number | null; soz: string | null }
 export interface YeniHesap { ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; sifre: string }
 
 /** Hata olursa kullanıcıya gösterilebilecek Türkçe iletili Error fırlatır. */
@@ -32,6 +34,9 @@ export interface VeriKaynagi {
   kayitEkle(k: YeniKayit): Promise<void>
   kayitGuncelle(id: number, k: YeniKayit): Promise<void>
   kayitSil(id: number): Promise<void>
+  /** Henüz yazılmadıysa null. */
+  hedef(ogrenciId: string): Promise<Hedef | null>
+  hedefKaydet(h: Hedef): Promise<void>
   ogrenciOzetleri(): Promise<OgrenciOzet[]>
   profiller(): Promise<Profil[]>
   profilGuncelle(id: string, d: Partial<Pick<Profil, 'ad_soyad' | 'koc_id' | 'aktif'>>): Promise<void>

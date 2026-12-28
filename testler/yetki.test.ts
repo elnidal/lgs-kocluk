@@ -94,6 +94,23 @@ describe('öğrenci', () => {
   })
 })
 
+describe('hedefler', () => {
+  const yaz = (kim: string, lise: string, puan = 450) => `insert into hedefler (ogrenci_id, lise, puan) values ('${kim}', '${lise}', ${puan})
+    on conflict (ogrenci_id) do update set ogrenci_id = excluded.ogrenci_id, lise = excluded.lise, puan = excluded.puan returning lise`
+  test('öğrenci kendi hedefini yazar ve değiştirir', async () => {
+    expect(await olarak(A, yaz(A, 'Örnek Lise'))).toEqual([{ lise: 'Örnek Lise' }])
+    expect(await olarak(A, yaz(A, 'Öteki Lise'))).toEqual([{ lise: 'Öteki Lise' }])
+    await expect(olarak(A, yaz(A, 'x', 501))).rejects.toThrow()
+  })
+  test('başka öğrenci göremez, yazamaz; öğretmen görür ama yazamaz', async () => {
+    expect(await olarak(B, 'select * from hedefler')).toEqual([])
+    await expect(olarak(B, yaz(A, 'x'))).rejects.toThrow()
+    expect(await olarak(KOC2, 'select lise from hedefler')).toEqual([{ lise: 'Öteki Lise' }])
+    await expect(olarak(KOC2, yaz(A, 'x'))).rejects.toThrow()
+    await expect(olarak(null, 'select * from hedefler')).rejects.toThrow(/permission denied/)
+  })
+})
+
 describe('öğretmen', () => {
   test('bütün öğrencileri görür, özet son 7 günü sayar, kayıtsız öğrenci de listede', async () => {
     const r = await olarak(KOC1, 'select * from ogrenci_ozet')

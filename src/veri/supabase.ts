@@ -65,6 +65,11 @@ export function supabaseKaynagi(): VeriKaynagi {
     async kayitEkle(k) { al(await sb.from('calisma_kayitlari').insert(k)) },
     async kayitGuncelle(id, k) { degisti(al(await sb.from('calisma_kayitlari').update(k).eq('id', id).select('id'))) },
     async kayitSil(id) { degisti(al(await sb.from('calisma_kayitlari').delete().eq('id', id).select('id'))) },
+    async hedef(id) { return al(await sb.from('hedefler').select('hayal, lise, puan, soz').eq('ogrenci_id', id).maybeSingle()) },
+    async hedefKaydet(h) {
+      const { data } = await sb.auth.getSession()
+      al(await sb.from('hedefler').upsert({ ...h, ogrenci_id: data.session?.user.id, guncelleme: new Date().toISOString() }))
+    },
     async ogrenciOzetleri() { return al(await sb.from('ogrenci_ozet').select('*').order('ad_soyad')) },
     async profiller() { return al(await sb.from('profiller').select(PROFIL).order('ad_soyad')) as Profil[] },
     async profilGuncelle(id, d) { degisti(al(await sb.from('profiller').update(d).eq('id', id).select('id'))) },
