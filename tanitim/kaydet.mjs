@@ -1,5 +1,6 @@
 import { execFile as execFileCb } from 'node:child_process'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
@@ -94,6 +95,10 @@ function srtZaman(sn) {
 }
 
 async function sahneSesiUret(sahne, siraEtiket) {
+  // tanitim/ses/<id>.mp3 varsa o kullanılır (ElevenLabs sesi "Gökçe Deniz"); yoksa Mac'in Yelda sesi.
+  const hazir = path.join(BU_KLASOR, 'ses', `${sahne.id}.mp3`)
+  if (existsSync(hazir)) return { aiffYol: hazir, sure: await sureOlc(hazir) }
+
   const aiffYol = path.join(ARA_KLASOR, `${siraEtiket}-${sahne.id}.aiff`)
   const metin = sesMetniHazirla(sahne.anlatim)
   await komutCalistir(
@@ -507,6 +512,18 @@ async function ana() {
 
     console.log(`Bitti: ${nihaiMp4} (${birikimliSn.toFixed(1)} sn)`)
     console.log(`Altyazı: ${srtYol}`)
+
+    if (!tekSahneModu) {
+      // Sitedeki video sayfasının bölüm düğmeleri
+      const bolumler = altyaziKayitlari
+        .map((a, i) => ({ kim: seciliSahneler[i].bolum, ad: seciliSahneler[i].baslik, sn: Math.ceil(a.baslangicSn * 10) / 10 }))
+        .filter(b => b.kim)
+      await writeFile(
+        path.join(BU_KLASOR, '..', 'src', 'videoBolumleri.ts'),
+        `// tanitim/kaydet.mjs yazar; elle değiştirme.\nexport const BOLUMLER: readonly { kim: 'ogrenci' | 'ogretmen'; ad: string; sn: number }[] = ${JSON.stringify(bolumler, null, 2)}\n`,
+        'utf8',
+      )
+    }
   } finally {
     if (browser) {
       await browser.close().catch(() => {})

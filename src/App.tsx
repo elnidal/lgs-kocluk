@@ -6,6 +6,7 @@ import { Giris } from './ekranlar/Giris'
 import { HaftalikOzet } from './ekranlar/HaftalikOzet'
 import { Hedefim } from './ekranlar/Hedefim'
 import { Hesabim } from './ekranlar/Hesabim'
+import { NasilKullanilir } from './ekranlar/NasilKullanilir'
 import { OgrenciBugun } from './ekranlar/OgrenciBugun'
 import { OgrenciDenemeler } from './ekranlar/OgrenciDenemeler'
 import { OgrenciDetay } from './ekranlar/OgrenciDetay'
@@ -193,7 +194,10 @@ export function App() {
   return (
     <BrowserRouter>
       <OturumSaglayici>
-        <UygulamaYollari />
+        <Routes>
+          <Route path="/nasil-kullanilir" element={<NasilKullanilir />} />
+          <Route path="*" element={<UygulamaYollari />} />
+        </Routes>
       </OturumSaglayici>
     </BrowserRouter>
   )

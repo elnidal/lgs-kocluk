@@ -4,6 +4,7 @@
 
 - **Site:** https://lgs.dersdinliyorum.com
 - **Deneme sürümü (uydurma veri, şifre gerekmez):** https://lgs.dersdinliyorum.com/giris?demo
+- **Tanıtım videosu:** https://lgs.dersdinliyorum.com/nasil-kullanilir
 
 ### Deneme hesapları
 

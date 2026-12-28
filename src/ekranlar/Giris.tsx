@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { DEMO, DEMO_HESAPLARI, DEMO_SIFRESI } from '../ayar'
 import { OptikKodlama } from '../parcalar/OptikKodlama'
 import { DemoSeridi } from '../parcalar/Cerceve'
@@ -126,6 +126,9 @@ export function Giris() {
           </form>
 
           <p className="giris-yardim">Şifreni unuttuysan koçuna söyle.</p>
+          <Link to="/nasil-kullanilir" className="giris-video">
+            Nasıl kullanılır? Videoyu izle
+          </Link>
 
           {DEMO && (
             <div className="demo-ipucu">
