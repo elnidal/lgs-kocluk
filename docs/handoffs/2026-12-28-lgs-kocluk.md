@@ -15,7 +15,7 @@ Güncelleme 2026-12-28 · dal `main` · Aşama 4 yayında
 - Telefon ve tablet düzeltmeleri (320, 375, 768, 1024 px ölçüldü) ve Bugün sayfasında kayıt hatırlatması (`src/hatirlatma.ts`, akşam 18.00; yalnız site açıkken görünür, telefon bildirimi yok)
 - Aşama 4 (grafikler, uyarılar, haftalık özet, ağırlıklı net): yayında. Kurallar ve eşikler `src/analiz.ts`; canlıda `ogrenci_analiz` görünümü (0006). SQL ile demo hesabını `testler/analiz-sql.test.ts` karşılaştırır: biri değişirse öteki de değişmeli.
 - Murat gerçek siteye `murat` ile girebildi (28 Ara 2026)
-- Yayın: https://lgs-kocluk-six.vercel.app (Vercel `elnidals-projects/lgs-kocluk`); uydurma veriyle `/?demo`
+- Yayın: https://maekoc.vercel.app (Murat seçti, 28 Ara 2026; eski adres https://lgs-kocluk-six.vercel.app da açık) (Vercel `elnidals-projects/lgs-kocluk`); uydurma veriyle `/?demo`
 - Supabase `wvvjjhgqylwskxnvxras` (Frankfurt, Free): 0001-0006 SQL dosyaları ve `hesap` işlevi yüklü; dışarıdan kayıt kapalı; yönetici `murat` tanımlı
 
 ## Kalan işler
@@ -32,7 +32,6 @@ Güncelleme 2026-12-28 · dal `main` · Aşama 4 yayında
 - Claude'un varsayımları: 7 gün geriye kayıt sınırı; veli girişi yok.
 
 ## Murat'a sorular
-- Site adresi değişsin mi? `lgs-kocluk.vercel.app` başkasına ait, karışabilir.
 - Veli izinleri alındı mı?
 
 ## Kontrol
