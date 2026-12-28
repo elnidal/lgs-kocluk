@@ -1,0 +1,128 @@
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync, readdirSync } from 'node:fs'
+import { beforeAll, describe, expect, test } from 'vitest'
+
+const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`
+const [YON, KOC1, KOC2, A, B, KAPALI] = [1, 2, 3, 4, 5, 6].map(id)
+const BUGUN = `(now() at time zone 'Europe/Istanbul')::date`
+let db: PGlite
+
+async function olarak<T = any>(kim: string | null, sql: string): Promise<T[]> {
+  await db.exec(`begin; set local role ${kim ? 'authenticated' : 'anon'}; set local request.jwt.claim.sub = '${kim ?? ''}'`)
+  try {
+    const r = await db.query<T>(sql)
+    await db.exec('commit')
+    return r.rows
+  } catch (e) {
+    await db.exec('rollback')
+    throw e
+  }
+}
+const kayit = (ogr: string, tarih = BUGUN, ek = '') =>
+  `insert into calisma_kayitlari (ogrenci_id, tarih, ders_id, konu_id, sure_dk, dogru, yanlis, bos${ek ? ', kaynak_id' : ''})
+   values ('${ogr}', ${tarih}, 901, 9001, 40, 15, 3, 2${ek ? `, ${ek}` : ''}) returning id`
+
+beforeAll(async () => {
+  db = new PGlite()
+  // Supabase'in hazır ortamının taklidi: geniş varsayılan izinler dahil.
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;`)
+  for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
+  await db.exec(`
+    insert into auth.users select unnest(array['${[YON, KOC1, KOC2, A, B, KAPALI].join("','")}']::uuid[]);
+    insert into profiller (id, ad_soyad, kullanici_adi, rol, koc_id, aktif) values
+      ('${YON}','Yönetici','yonetici','yonetici',null,true),
+      ('${KOC1}','Koç Bir','koc1','ogretmen',null,true),
+      ('${KOC2}','Koç İki','koc2','ogretmen',null,true),
+      ('${A}','Öğrenci A','ogra','ogrenci','${KOC1}',true),
+      ('${B}','Öğrenci B','ogrb','ogrenci','${KOC2}',true),
+      ('${KAPALI}','Kapalı','kapali','ogrenci','${KOC1}',false);
+    insert into dersler (id, ad, sira) values (901,'Test dersi',91),(902,'Öteki ders',92);
+    insert into konular (id, ders_id, ad, sira) values (9001,901,'Konu',1),(9002,902,'Öteki konu',1);
+    insert into kaynaklar (id, ogrenci_id, ders_id, ad) overriding system value values (501,'${A}',901,'A kitabı'),(502,'${B}',901,'B kitabı');
+    insert into calisma_kayitlari (ogrenci_id, tarih, ders_id, konu_id, sure_dk, dogru, yanlis, bos) values
+      ('${A}', ${BUGUN}, 901, 9001, 30, 10, 5, 5), ('${KAPALI}', ${BUGUN}, 901, 9001, 30, 1, 1, 1),
+      ('${A}', ${BUGUN} - 20, 901, 9001, 60, 50, 0, 0);`)
+}, 60000)
+
+describe('öğrenci', () => {
+  test('yalnız kendi verisini görür', async () => {
+    for (const t of ['calisma_kayitlari', 'kaynaklar']) {
+      const r = await olarak(A, `select distinct ogrenci_id from ${t}`)
+      expect(r).toEqual([{ ogrenci_id: A }])
+    }
+    expect(await olarak(B, 'select * from calisma_kayitlari')).toEqual([])
+    expect((await olarak(A, 'select ogrenci_id from ogrenci_ozet')).map(x => x.ogrenci_id)).toEqual([A])
+  })
+  test('profilde yalnız kendini ve koçunu görür', async () => {
+    const r = await olarak(A, 'select id from profiller order by id')
+    expect(r.map(x => x.id)).toEqual([KOC1, A])
+  })
+  test('kendi kaydını girer, düzeltir, siler', async () => {
+    const [{ id: k }] = await olarak(B, kayit(B))
+    expect(await olarak(B, `update calisma_kayitlari set dogru = 16 where id = ${k} returning dogru`)).toEqual([{ dogru: 16 }])
+    expect(await olarak(B, `delete from calisma_kayitlari where id = ${k} returning id`)).toHaveLength(1)
+  })
+  test('başkası adına ya da başkasının kaynağıyla kayıt giremez', async () => {
+    await expect(olarak(A, kayit(B))).rejects.toThrow()
+    await expect(olarak(A, kayit(A, BUGUN, '502'))).rejects.toThrow()
+  })
+  test('başkasının kaydını değiştiremez', async () => {
+    expect(await olarak(B, `update calisma_kayitlari set dogru = 0 where ogrenci_id = '${A}' returning id`)).toEqual([])
+    expect(await olarak(B, `delete from calisma_kayitlari where ogrenci_id = '${A}' returning id`)).toEqual([])
+  })
+  test('tarih sınırı: 7 gün geri olur, 8 gün geri ve yarın olmaz', async () => {
+    await olarak(B, kayit(B, `${BUGUN} - 7`))
+    await expect(olarak(B, kayit(B, `${BUGUN} - 8`))).rejects.toThrow()
+    await expect(olarak(B, kayit(B, `${BUGUN} + 1`))).rejects.toThrow()
+    await olarak(B, `delete from calisma_kayitlari`)
+  })
+  test('rolünü, koçunu, durumunu değiştiremez; profil ekleyemez', async () => {
+    await expect(olarak(A, `update profiller set rol = 'yonetici' where id = '${A}'`)).rejects.toThrow()
+    expect(await olarak(A, `update profiller set koc_id = '${KOC2}' where id = '${A}' returning id`)).toEqual([])
+    await expect(olarak(A, `insert into profiller (id, ad_soyad, kullanici_adi, rol) values ('${id(9)}','x','xxx','yonetici')`)).rejects.toThrow()
+  })
+  test('konu ile ders uyuşmazsa ve sayı eksi olursa kayıt olmaz', async () => {
+    await expect(olarak(A, kayit(A).replace('9001', '9002'))).rejects.toThrow()
+    await expect(olarak(A, kayit(A).replace('15, 3, 2', '-1, 3, 2'))).rejects.toThrow()
+  })
+})
+
+describe('öğretmen', () => {
+  test('bütün öğrencileri görür, özet son 7 günü sayar, kayıtsız öğrenci de listede', async () => {
+    const r = await olarak(KOC1, 'select * from ogrenci_ozet')
+    const a = r.find(x => x.ogrenci_id === A), b = r.find(x => x.ogrenci_id === B)
+    expect(a).toMatchObject({ hafta_soru: 20, hafta_dk: 30, hafta_gun: 1 })
+    expect(a.gunler).toHaveLength(1)
+    expect(b).toMatchObject({ hafta_soru: 0, hafta_dk: 0, hafta_gun: 0, gunler: [], son_kayit: null })
+  })
+  test('kayıt giremez, değiştiremez, profil değiştiremez', async () => {
+    await expect(olarak(KOC1, kayit(A))).rejects.toThrow()
+    expect(await olarak(KOC1, `update calisma_kayitlari set dogru = 0 returning id`)).toEqual([])
+    expect(await olarak(KOC1, `delete from calisma_kayitlari returning id`)).toEqual([])
+    expect(await olarak(KOC1, `update profiller set koc_id = '${KOC1}' where id = '${B}' returning id`)).toEqual([])
+  })
+})
+
+describe('yönetici ve dışarısı', () => {
+  test('yönetici koç atar ama öğrenciyi koç yapamaz, kendini kapatamaz, rol yükseltemez', async () => {
+    expect(await olarak(YON, `update profiller set koc_id = '${KOC1}' where id = '${B}' returning id`)).toHaveLength(1)
+    await expect(olarak(YON, `update profiller set koc_id = '${A}' where id = '${B}'`)).rejects.toThrow()
+    await expect(olarak(YON, `update profiller set aktif = false where id = '${YON}'`)).rejects.toThrow()
+    await expect(olarak(YON, `update profiller set rol = 'yonetici' where id = '${B}'`)).rejects.toThrow()
+  })
+  test('kapalı hesap veri görmez, kayıt giremez', async () => {
+    expect(await olarak(KAPALI, 'select * from calisma_kayitlari')).toEqual([])
+    await expect(olarak(KAPALI, kayit(KAPALI))).rejects.toThrow()
+  })
+  test('giriş yapmayan hiçbir tabloyu okuyamaz', async () => {
+    for (const t of ['profiller', 'dersler', 'konular', 'kaynaklar', 'calisma_kayitlari', 'ogrenci_ozet'])
+      await expect(olarak(null, `select * from ${t}`)).rejects.toThrow(/permission denied/)
+  })
+})
