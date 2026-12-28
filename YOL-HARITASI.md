@@ -66,7 +66,7 @@ Grafikler: haftalık soru ve süre, ders dağılımı, deneme net çizgisi, çal
 |---|---|---|
 | Uygulama | React + TypeScript web sitesi, telefona ana ekrandan eklenir | Mağaza ve ücret gerekmez; iPhone, Android, bilgisayar |
 | Veri ve giriş | Supabase ücretsiz plan | 500 MB, 26 öğrencinin yazılı kayıtları için bol |
-| Yayın | Cloudflare Pages ücretsiz plan | Sunucu bakımı yok |
+| Yayın | Vercel ücretsiz plan, kod gizli GitHub deposunda | Sunucu bakımı yok |
 
 **Elenen yollar:** Google Form + Sheets en hızlısı, ama "öğrenci yalnız kendini görsün" ve görev/dönüt akışı zor. Telefon uygulaması mağaza hesabı ve onay süreci ister.
 
