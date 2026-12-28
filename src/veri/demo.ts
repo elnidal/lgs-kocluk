@@ -1,3 +1,4 @@
+import { analizGirdisi } from '../analiz'
 import { bugun, gunEkle } from '../tarih'
 import { haftaPazartesi } from '../yardimcilar'
 import type {
@@ -1445,6 +1446,19 @@ export function demoKaynagi(): VeriKaynagi {
       })
 
       return ozetler.sort((a, b) => a.ad_soyad.localeCompare(b.ad_soyad, 'tr'))
+    },
+
+    async analizler() {
+      const ben = aktifKullanici()
+      return profilListesi
+        .filter(p => p.rol === 'ogrenci' && p.aktif && (personelMi(ben) || p.id === ben.id))
+        .map(p => analizGirdisi(
+          p.id,
+          kayitListesi.filter(k => k.ogrenci_id === p.id),
+          denemeListesi.filter(d => d.ogrenci_id === p.id),
+          DERSLER,
+          bugun(),
+        ))
     },
 
     async profiller() {

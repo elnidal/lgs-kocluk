@@ -111,6 +111,7 @@ export function supabaseKaynagi(): VeriKaynagi {
     async donutSil(id) { degisti(al(await sb.from('donutler').delete().eq('id', id).select('id')), 'Dönüt silinemedi. Yalnız kendi yazdığını silebilirsin.') },
     async donutOkundu(id) { al(await sb.rpc('donut_okundu', { donut: id })) },
     async ogrenciOzetleri() { return al(await sb.from('ogrenci_ozet').select('*').order('ad_soyad')) },
+    async analizler() { return al(await sb.from('ogrenci_analiz').select('*')) },
     async profiller() { return al(await sb.from('profiller').select(PROFIL).order('ad_soyad')) as Profil[] },
     async profilGuncelle(id, d) { degisti(al(await sb.from('profiller').update(d).eq('id', id).select('id'))) },
     hesapOlustur: h => hesap({ islem: 'olustur', ...h }),

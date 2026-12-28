@@ -59,7 +59,8 @@ describe('öğrenci', () => {
       expect(r).toEqual([{ ogrenci_id: A }])
     }
     expect(await olarak(B, 'select * from calisma_kayitlari')).toEqual([])
-    expect((await olarak(A, 'select ogrenci_id from ogrenci_ozet')).map(x => x.ogrenci_id)).toEqual([A])
+    for (const g of ['ogrenci_ozet', 'ogrenci_analiz'])
+      expect((await olarak(A, `select ogrenci_id from ${g}`)).map(x => x.ogrenci_id)).toEqual([A])
   })
   test('profilde yalnız kendini ve koçunu görür', async () => {
     const r = await olarak(A, 'select id from profiller order by id')
@@ -144,7 +145,7 @@ describe('yönetici ve dışarısı', () => {
     await expect(olarak(KAPALI, kayit(KAPALI))).rejects.toThrow()
   })
   test('giriş yapmayan hiçbir tabloyu okuyamaz', async () => {
-    for (const t of ['profiller', 'dersler', 'konular', 'kaynaklar', 'calisma_kayitlari', 'ogrenci_ozet'])
+    for (const t of ['profiller', 'dersler', 'konular', 'kaynaklar', 'calisma_kayitlari', 'ogrenci_ozet', 'ogrenci_analiz'])
       await expect(olarak(null, `select * from ${t}`)).rejects.toThrow(/permission denied/)
   })
 })

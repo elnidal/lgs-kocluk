@@ -21,6 +21,21 @@ export interface OgrenciOzet {
   /** Son 7 günün görevleri ve bitenleri (ileri tarihli görev sayılmaz). */
   hafta_gorev: number; hafta_gorev_biten: number
 }
+/** Uyarı kurallarının girdisi (src/analiz.ts). son14: bugün dahil 14 gün; onceki14: ondan önceki 14 gün. */
+export interface AnalizGirdisi {
+  ogrenci_id: string; ilk_kayit: string | null
+  son14_soru: number; onceki14_soru: number; son14_dogru: number
+  /** Yalnız soru çözülen kayıtların süresi (konu çalışması sayılmaz). */
+  son14_dk: number
+  /** Hiç çalışılmamış ders listede yoktur. */
+  dersler: { ders_id: number; son: string }[]
+  /** Son 60 günde en az 40 soru çözülen konular. */
+  konular: { ders_id: number; konu_id: number; soru: number; dogru: number }[]
+  /** Bütün derslerin girildiği son 6 deneme, yeniden eskiye. */
+  denemeler: { tarih: string; dogru: number; yanlis: number }[]
+  /** Branş dahil en son deneme. */
+  son_deneme: { ders_id: number; bos: number }[]
+}
 /** Boş bırakılan alan null'dur. puan: 100-500. */
 export interface Hedef { hayal: string | null; lise: string | null; puan: number | null; soz: string | null }
 export interface YeniGorev {
@@ -78,6 +93,8 @@ export interface VeriKaynagi {
   donutSil(id: number): Promise<void>
   donutOkundu(id: number): Promise<void>
   ogrenciOzetleri(): Promise<OgrenciOzet[]>
+  /** Görülebilen her etkin öğrenci için bir satır. */
+  analizler(): Promise<AnalizGirdisi[]>
   profiller(): Promise<Profil[]>
   profilGuncelle(id: string, d: Partial<Pick<Profil, 'ad_soyad' | 'koc_id' | 'aktif'>>): Promise<void>
   hesapOlustur(h: YeniHesap): Promise<void>
