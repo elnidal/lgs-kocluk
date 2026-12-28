@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DEMO, DEMO_HESAPLARI, DEMO_SIFRESI } from '../ayar'
+import { OptikKodlama } from '../parcalar/OptikKodlama'
 import { DemoSeridi } from '../parcalar/Cerceve'
 import { useOturum } from '../veri/baglam'
 import { anaYol, hataMetni } from '../yardimcilar'
@@ -51,11 +52,7 @@ export function Giris() {
       <main className="giris-alani">
         <section className="optik-kagit giris-kutu" aria-labelledby="giris-baslik">
           <div className="giris-ust">
-            <div className="giris-kabarciklar" aria-hidden="true">
-              <span className="optik-kabarcik optik-kabarcik--bos">L</span>
-              <span className="optik-kabarcik optik-kabarcik--dolu">G</span>
-              <span className="optik-kabarcik optik-kabarcik--bos">S</span>
-            </div>
+            <OptikKodlama />
             <h1 id="giris-baslik" className="sayfa-baslik">
               LGS Koçluk Takip
             </h1>
