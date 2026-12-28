@@ -1,13 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { uyarilar } from '../analiz'
+import type { Uyari } from '../analiz'
 import { DenemeCizelgesi } from '../parcalar/DenemeCizelgesi'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { Gelisim } from '../parcalar/Gelisim'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { KitapKarti } from '../parcalar/KitapKarti'
 import { OgrenciProgramSekmesi } from '../parcalar/OgrenciProgramSekmesi'
 import { OptikHafta } from '../parcalar/OptikHafta'
+import { UyariListesi } from '../parcalar/UyariListesi'
 import { bugun, gunEkle } from '../tarih'
-import type { Deneme, Ders, Hedef, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
+import type {
+  AnalizGirdisi,
+  Deneme,
+  Ders,
+  Hedef,
+  Kayit,
+  Kaynak,
+  Konu,
+  OgrenciOzet,
+  Profil,
+} from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   hataMetni,
@@ -19,7 +33,7 @@ import {
   uyariDurumu,
 } from '../yardimcilar'
 
-type DetayBolumu = 'durum' | 'program' | 'denemeler' | 'kitaplar'
+type DetayBolumu = 'durum' | 'program' | 'denemeler' | 'kitaplar' | 'gelisim'
 
 export function OgrenciDetay() {
   const { veri } = useOturum()
@@ -27,7 +41,10 @@ export function OgrenciDetay() {
   const [searchParams, setSearchParams] = useSearchParams()
   const hamBolum = searchParams.get('bolum')
   const bolum: DetayBolumu =
-    hamBolum === 'program' || hamBolum === 'denemeler' || hamBolum === 'kitaplar'
+    hamBolum === 'program' ||
+    hamBolum === 'denemeler' ||
+    hamBolum === 'kitaplar' ||
+    hamBolum === 'gelisim'
       ? hamBolum
       : 'durum'
 
@@ -35,6 +52,8 @@ export function OgrenciDetay() {
   const [profiller, setProfiller] = useState<Profil[]>([])
   const [kocAdi, setKocAdi] = useState<string | null>(null)
   const [ozet, setOzet] = useState<OgrenciOzet | null>(null)
+  const [analiz, setAnaliz] = useState<AnalizGirdisi | null>(null)
+  const [analizHatasi, setAnalizHatasi] = useState(false)
   const [dersler, setDersler] = useState<Ders[]>([])
   const [konular, setKonular] = useState<Konu[]>([])
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
@@ -58,7 +77,7 @@ export function OgrenciDetay() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [prf, ozetler, d, k, ky, ka, hedefSonuc, denemeSonuc] = await Promise.all([
+      const [prf, ozetler, d, k, ky, ka, hedefSonuc, denemeSonuc, analizSonuc] = await Promise.all([
         veri.profiller(),
         veri.ogrenciOzetleri(),
         veri.dersler(),
@@ -73,6 +92,10 @@ export function OgrenciDetay() {
           liste => ({ ok: true as const, veri: liste, hata: null }),
           err => ({ ok: false as const, veri: [] as Deneme[], hata: hataMetni(err, 'Denemeler yüklenemedi.') }),
         ),
+        veri.analizler().then(
+          liste => ({ ok: true as const, veri: liste.find(a => a.ogrenci_id === id) ?? null }),
+          () => ({ ok: false as const, veri: null }),
+        ),
       ])
       const bulunan = prf.find(p => p.id === id && p.rol === 'ogrenci') ?? null
       setProfiller(prf)
@@ -84,6 +107,8 @@ export function OgrenciDetay() {
         setKocAdi(null)
       }
       setOzet(ozetler.find(o => o.ogrenci_id === id) ?? null)
+      setAnaliz(analizSonuc.veri)
+      setAnalizHatasi(!analizSonuc.ok)
       setDersler(d)
       setKonular(k)
       setKaynaklar(ky)
@@ -125,6 +150,23 @@ export function OgrenciDetay() {
 
   const sonKayit = ozet?.son_kayit ?? (kayitlar[0]?.tarih ?? null)
   const uyari = uyariDurumu(sonKayit, simdi)
+  let uyariListesi: Uyari[] = []
+  let uyariBilgiYok: string | null = null
+  if (!analizHatasi) {
+    if (ozet && analiz) {
+      uyariListesi = uyarilar(
+        ozet,
+        analiz,
+        dersler,
+        konuId => konuMap.get(konuId) ?? 'Konu',
+        simdi,
+      )
+    } else if (!ogrenci.aktif) {
+      uyariBilgiYok = 'Kapalı hesap için uyarı hesaplanmıyor.'
+    } else {
+      uyariBilgiYok = 'Uyarı verisi bulunamadı.'
+    }
+  }
   const haftaSiniri = gunEkle(simdi, -7)
   const haftaGunleri =
     ozet?.gunler ??
@@ -177,9 +219,12 @@ export function OgrenciDetay() {
             {kocAdi ? `Koç: ${kocAdi}` : 'Koç atanmamış'} · @{ogrenci.kullanici_adi}
           </p>
         </div>
+        <Link to={`/ogrenci/${ogrenci.id}/ozet`} className="dugme dugme--ikincil dugme--kucuk">
+          Haftalık özet
+        </Link>
       </section>
 
-      <div className="sekme-cubugu sekme-cubugu--dort" role="tablist" aria-label="Öğrenci sayfası bölümleri">
+      <div className="sekme-cubugu sekme-cubugu--bes" role="tablist" aria-label="Öğrenci sayfası bölümleri">
         <button
           type="button"
           role="tab"
@@ -216,9 +261,20 @@ export function OgrenciDetay() {
         >
           Kitaplar
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={bolum === 'gelisim'}
+          className={bolum === 'gelisim' ? 'sekme sekme--aktif' : 'sekme'}
+          onClick={() => setSearchParams({ bolum: 'gelisim' })}
+        >
+          Gelişim
+        </button>
       </div>
 
-      {bolum === 'program' ? (
+      {bolum === 'gelisim' ? (
+        <Gelisim ogrenciId={ogrenci.id} />
+      ) : bolum === 'program' ? (
         <OgrenciProgramSekmesi
           key={ogrenci.id}
           ogrenci={ogrenci}
@@ -312,6 +368,12 @@ export function OgrenciDetay() {
         )
       ) : (
         <>
+          <UyariListesi
+            liste={uyariListesi}
+            hata={analizHatasi}
+            bilgiYok={uyariBilgiYok}
+          />
+
           <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">
         <div className="optik-bolum-ust">
           <h2 className="bolum-baslik">Son 7 gün</h2>

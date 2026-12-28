@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { uyarilar } from '../analiz'
+import type { Uyari } from '../analiz'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun } from '../tarih'
-import type { OgrenciOzet, Profil } from '../veri/arayuz'
+import type { AnalizGirdisi, Ders, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import { hataMetni, kisaTarih, sureBicimle, uyariDurumu } from '../yardimcilar'
 
@@ -17,6 +19,10 @@ export function OgretmenOgrenciler() {
 
   const [ozetler, setOzetler] = useState<OgrenciOzet[]>([])
   const [profiller, setProfiller] = useState<Profil[]>([])
+  const [analizler, setAnalizler] = useState<AnalizGirdisi[]>([])
+  const [dersler, setDersler] = useState<Ders[]>([])
+  const [konular, setKonular] = useState<Konu[]>([])
+  const [analizHatasi, setAnalizHatasi] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -26,9 +32,25 @@ export function OgretmenOgrenciler() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [o, p] = await Promise.all([veri.ogrenciOzetleri(), veri.profiller()])
+      const [o, p, analizSonuc] = await Promise.all([
+        veri.ogrenciOzetleri(),
+        veri.profiller(),
+        Promise.all([veri.analizler(), veri.dersler(), veri.konular()]).then(
+          ([a, d, k]) => ({ ok: true as const, analizler: a, dersler: d, konular: k }),
+          () => ({
+            ok: false as const,
+            analizler: [] as AnalizGirdisi[],
+            dersler: [] as Ders[],
+            konular: [] as Konu[],
+          }),
+        ),
+      ])
       setOzetler(o)
       setProfiller(p)
+      setAnalizler(analizSonuc.analizler)
+      setDersler(analizSonuc.dersler)
+      setKonular(analizSonuc.konular)
+      setAnalizHatasi(!analizSonuc.ok)
     } catch (err) {
       setHata(hataMetni(err, 'Öğrenci listesi yüklenemedi.'))
     } finally {
@@ -73,17 +95,38 @@ export function OgretmenOgrenciler() {
     return true
   })
 
+  const analizMap = new Map(analizler.map(a => [a.ogrenci_id, a]))
+  const konuMap = new Map(konular.map(k => [k.id, k.ad]))
+
   const sirali = [...suzulen]
-    .map(o => ({ ozet: o, uyari: uyariDurumu(o.son_kayit, simdi) }))
+    .map(o => {
+      const uyari = uyariDurumu(o.son_kayit, simdi)
+      const a = analizMap.get(o.ogrenci_id)
+      const tumUyarilar: Uyari[] =
+        !analizHatasi && a
+          ? uyarilar(o, a, dersler, konuId => konuMap.get(konuId) ?? 'Konu', simdi)
+          : []
+      const digerUyarilar = tumUyarilar.filter(u => u.tur !== 'sessizlik')
+      const kirmiziVar = analizHatasi
+        ? uyari.seviye === 'kirmizi'
+        : tumUyarilar.some(u => u.seviye === 'kirmizi')
+      const uyariSayisi = analizHatasi
+        ? uyari.seviye === 'normal'
+          ? 0
+          : 1
+        : tumUyarilar.length
+      return { ozet: o, uyari, digerUyarilar, kirmiziVar, uyariSayisi }
+    })
     .sort((a, b) => {
-      if (a.uyari.oncelik !== b.uyari.oncelik) return a.uyari.oncelik - b.uyari.oncelik
-      if (a.uyari.seviye !== 'normal' && a.uyari.sessizGun !== b.uyari.sessizGun) {
-        return b.uyari.sessizGun - a.uyari.sessizGun
-      }
+      const aKirmizi = a.kirmiziVar ? 0 : 1
+      const bKirmizi = b.kirmiziVar ? 0 : 1
+      if (aKirmizi !== bKirmizi) return aKirmizi - bKirmizi
+      if (a.uyariSayisi !== b.uyariSayisi) return b.uyariSayisi - a.uyariSayisi
       return a.ozet.ad_soyad.localeCompare(b.ozet.ad_soyad, 'tr')
     })
 
-  const uyariSayisi = sirali.filter(x => x.uyari.seviye !== 'normal').length
+  const uyariSayisi = sirali.filter(x => x.uyariSayisi > 0).length
+  const acilSayisi = sirali.filter(x => x.kirmiziVar).length
 
   return (
     <div className="sayfa-yigin">
@@ -92,8 +135,14 @@ export function OgretmenOgrenciler() {
           <h1 className="sayfa-baslik">Öğrenciler</h1>
           <p className="ikincil-yazi sayisal">
             {sirali.length} öğrenci
-            {uyariSayisi > 0 ? ` · ${uyariSayisi} öğrencide kayıt aksaması var` : ''}
+            {acilSayisi > 0 ? ` · ${acilSayisi} acil` : ''}
+            {!analizHatasi && uyariSayisi > 0 ? ` · ${uyariSayisi} öğrencide uyarı var` : ''}
           </p>
+          {analizHatasi && (
+            <p className="ikincil-yazi" role="status">
+              Uyarılar yüklenemedi.
+            </p>
+          )}
         </div>
       </section>
 
@@ -190,8 +239,10 @@ export function OgretmenOgrenciler() {
         )
       ) : (
         <div className="ogrenci-listesi">
-          {sirali.map(({ ozet, uyari }) => {
+          {sirali.map(({ ozet, uyari, digerUyarilar }) => {
             const kocAdi = ozet.koc_id ? kocMap.get(ozet.koc_id) : null
+            const gorunenDiger = digerUyarilar.slice(0, 2)
+            const kalanDiger = digerUyarilar.length - gorunenDiger.length
             return (
               <Link
                 key={ozet.ogrenci_id}
@@ -208,6 +259,27 @@ export function OgretmenOgrenciler() {
                       <span className="rozet rozet--sari">{uyari.metin}</span>
                     )}
                   </div>
+                  {!analizHatasi && gorunenDiger.length > 0 && (
+                    <div className="ogrenci-satiri__uyarilar">
+                      {gorunenDiger.map((u, idx) => (
+                        <span
+                          key={`${u.tur}-${idx}`}
+                          className={
+                            u.seviye === 'kirmizi'
+                              ? 'rozet rozet--kirmizi rozet--kucuk'
+                              : 'rozet rozet--sari rozet--kucuk'
+                          }
+                        >
+                          {u.baslik}
+                        </span>
+                      ))}
+                      {kalanDiger > 0 && (
+                        <span className="rozet rozet--notr rozet--kucuk sayisal">
+                          +{kalanDiger}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {sekme === 'tumu' && (
                     <span className="ikincil-yazi">
                       {kocAdi ? `Koç: ${kocAdi}` : 'Koç atanmamış'}

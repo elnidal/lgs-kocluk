@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CalismaFormu } from './ekranlar/CalismaFormu'
+import { Gelisimim } from './ekranlar/Gelisimim'
 import { Giris } from './ekranlar/Giris'
+import { HaftalikOzet } from './ekranlar/HaftalikOzet'
 import { Hedefim } from './ekranlar/Hedefim'
 import { Hesabim } from './ekranlar/Hesabim'
 import { OgrenciBugun } from './ekranlar/OgrenciBugun'
@@ -126,6 +128,22 @@ function UygulamaYollari() {
           }
         />
         <Route
+          path="/gelisim"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <Gelisimim />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/ozet"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <HaftalikOzet />
+            </RolKapisi>
+          }
+        />
+        <Route
           path="/ogrenciler"
           element={
             <RolKapisi roller={['ogretmen', 'yonetici']}>
@@ -138,6 +156,14 @@ function UygulamaYollari() {
           element={
             <RolKapisi roller={['ogretmen', 'yonetici']}>
               <OgrenciDetay />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/ogrenci/:id/ozet"
+          element={
+            <RolKapisi roller={['ogretmen', 'yonetici']}>
+              <HaftalikOzet />
             </RolKapisi>
           }
         />
