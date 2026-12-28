@@ -42,6 +42,6 @@ Güncelleme 2026-12-28 · dal `main` · Aşama 4 yayında
 - `?demo` o sekmede kalır; `?gercek` gerçek siteye döndürür. Demo hesapları gerçek sitede, gerçek hesaplar demoda çalışmaz.
 - Antigravity: `~/.gemini/bin/agy --mode accept-edits -p`; göreve "terminal aracını hiç kullanma" yazılmazsa hiçbir şey yazmadan kapanır.
 - SQL Supabase'e panelden, elle yüklenir. Yeni tablolara izin kendiliğinden gelmez; `grant` yazılmalı.
-- Yayın: `npx vercel deploy --prod --yes`. GitHub'a göndermenin kendiliğinden yayımladığı doğrulanmadı.
+- Yayın: `npx vercel deploy --prod --yes`. `main`'e gönderilen commit de kendiliğinden yayımlanır (Vercel-GitHub bağlı), ama ücretsiz planda yalnız Murat'ın commit'i. Katkı düzeni: `CONTRIBUTING.md`.
 - Kabul edilmiş küçük açıklar: `gorevler/03-guvenlik-raporu.md`.
 - Konu listesinin kaynakları MEB ana sayfaları; bir öğretmen onaylamalı.
