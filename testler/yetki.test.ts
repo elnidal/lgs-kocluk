@@ -31,7 +31,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;`)
   for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
   await db.exec(`
@@ -111,6 +111,10 @@ describe('öğretmen', () => {
 })
 
 describe('yönetici ve dışarısı', () => {
+  test('hesap işlevi varsayılan izin olmadan da profil okur ve ekler', async () => {
+    const r = await db.query<any>(`select has_table_privilege('service_role','public.profiller','select') s, has_table_privilege('service_role','public.profiller','insert') i`)
+    expect(r.rows).toEqual([{ s: true, i: true }])
+  })
   test('yönetici koç atar ama öğrenciyi koç yapamaz, kendini kapatamaz, rol yükseltemez', async () => {
     expect(await olarak(YON, `update profiller set koc_id = '${KOC1}' where id = '${B}' returning id`)).toHaveLength(1)
     await expect(olarak(YON, `update profiller set koc_id = '${A}' where id = '${B}'`)).rejects.toThrow()

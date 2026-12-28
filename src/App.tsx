@@ -1,0 +1,138 @@
+import type { ReactElement } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { CalismaFormu } from './ekranlar/CalismaFormu'
+import { Giris } from './ekranlar/Giris'
+import { Hesabim } from './ekranlar/Hesabim'
+import { OgrenciBugun } from './ekranlar/OgrenciBugun'
+import { OgrenciDetay } from './ekranlar/OgrenciDetay'
+import { OgrenciGecmis } from './ekranlar/OgrenciGecmis'
+import { OgretmenOgrenciler } from './ekranlar/OgretmenOgrenciler'
+import { YoneticiHesaplar } from './ekranlar/YoneticiHesaplar'
+import { Cerceve, DemoSeridi } from './parcalar/Cerceve'
+import { Yukleniyor } from './parcalar/Durumlar'
+import type { Rol } from './veri/arayuz'
+import { OturumSaglayici, useOturum } from './veri/baglam'
+import { anaYol } from './yardimcilar'
+
+function RolKapisi({
+  roller,
+  children,
+}: {
+  roller: readonly Rol[]
+  children: ReactElement
+}) {
+  const { profil } = useOturum()
+  if (!profil) return <Navigate to="/giris" replace />
+  if (!roller.includes(profil.rol)) {
+    return <Navigate to={anaYol(profil.rol)} replace />
+  }
+  return children
+}
+
+function UygulamaYollari() {
+  const { profil, yukleniyor } = useOturum()
+
+  if (yukleniyor) {
+    return (
+      <div className="sayfa-koku">
+        <DemoSeridi />
+        <main className="giris-alani">
+          <Yukleniyor metin="Oturum kontrol ediliyor..." />
+        </main>
+      </div>
+    )
+  }
+
+  if (!profil) {
+    return (
+      <Routes>
+        <Route path="/giris" element={<Giris />} />
+        <Route path="*" element={<Navigate to="/giris" replace />} />
+      </Routes>
+    )
+  }
+
+  const varsayilan = anaYol(profil.rol)
+
+  return (
+    <Cerceve>
+      <Routes>
+        <Route
+          path="/bugun"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <OgrenciBugun />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/ekle"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <CalismaFormu />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/duzenle/:id"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <CalismaFormu />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/gecmis"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <OgrenciGecmis />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/ogrenciler"
+          element={
+            <RolKapisi roller={['ogretmen', 'yonetici']}>
+              <OgretmenOgrenciler />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/ogrenci/:id"
+          element={
+            <RolKapisi roller={['ogretmen', 'yonetici']}>
+              <OgrenciDetay />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/hesaplar"
+          element={
+            <RolKapisi roller={['yonetici']}>
+              <YoneticiHesaplar />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/hesabim"
+          element={
+            <RolKapisi roller={['ogrenci', 'ogretmen', 'yonetici']}>
+              <Hesabim />
+            </RolKapisi>
+          }
+        />
+        <Route path="*" element={<Navigate to={varsayilan} replace />} />
+      </Routes>
+    </Cerceve>
+  )
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <OturumSaglayici>
+        <UygulamaYollari />
+      </OturumSaglayici>
+    </BrowserRouter>
+  )
+}

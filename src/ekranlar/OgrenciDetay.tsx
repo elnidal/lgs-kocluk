@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { KayitSatiri } from '../parcalar/KayitSatiri'
+import { OptikHafta } from '../parcalar/OptikHafta'
+import { bugun, gunEkle } from '../tarih'
+import type { Ders, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
+import { useOturum } from '../veri/baglam'
+import {
+  hataMetni,
+  kisaDersAdi,
+  sureBicimle,
+  tarihBasligi,
+  uyariDurumu,
+} from '../yardimcilar'
+
+export function OgrenciDetay() {
+  const { veri } = useOturum()
+  const { id } = useParams<{ id: string }>()
+
+  const [ogrenci, setOgrenci] = useState<Profil | null>(null)
+  const [kocAdi, setKocAdi] = useState<string | null>(null)
+  const [ozet, setOzet] = useState<OgrenciOzet | null>(null)
+  const [dersler, setDersler] = useState<Ders[]>([])
+  const [konular, setKonular] = useState<Konu[]>([])
+  const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
+  const [kayitlar, setKayitlar] = useState<Kayit[]>([])
+  const [yukleniyor, setYukleniyor] = useState(true)
+  const [hata, setHata] = useState<string | null>(null)
+
+  const simdi = bugun()
+  const baslangic = gunEkle(simdi, -29)
+
+  const yukle = useCallback(async () => {
+    if (!id) {
+      setOgrenci(null)
+      setYukleniyor(false)
+      return
+    }
+    setYukleniyor(true)
+    setHata(null)
+    try {
+      const [profiller, ozetler, d, k, ky, ka] = await Promise.all([
+        veri.profiller(),
+        veri.ogrenciOzetleri(),
+        veri.dersler(),
+        veri.konular(),
+        veri.kaynaklar(id),
+        veri.kayitlar(id, baslangic),
+      ])
+      const bulunan = profiller.find(p => p.id === id && p.rol === 'ogrenci') ?? null
+      setOgrenci(bulunan)
+      if (bulunan?.koc_id) {
+        const koc = profiller.find(p => p.id === bulunan.koc_id)
+        setKocAdi(koc ? koc.ad_soyad : null)
+      } else {
+        setKocAdi(null)
+      }
+      setOzet(ozetler.find(o => o.ogrenci_id === id) ?? null)
+      setDersler(d)
+      setKonular(k)
+      setKaynaklar(ky)
+      setKayitlar(ka)
+    } catch (err) {
+      setHata(hataMetni(err, 'Öğrenci bilgileri yüklenemedi.'))
+    } finally {
+      setYukleniyor(false)
+    }
+  }, [veri, id, baslangic])
+
+  useEffect(() => {
+    void yukle()
+  }, [yukle])
+
+  if (yukleniyor) return <Yukleniyor metin="Öğrenci sayfası yükleniyor..." />
+  if (hata) return <HataKutusu ileti={hata} tekrarDene={() => void yukle()} />
+  if (!ogrenci) {
+    return (
+      <BosDurum
+        baslik="Öğrenci bulunamadı."
+        aciklama="Listeye dönüp başka bir öğrenci seçebilirsin."
+        eylem={
+          <Link to="/ogrenciler" className="dugme dugme--ana">
+            Öğrencilere dön
+          </Link>
+        }
+      />
+    )
+  }
+
+  const dersMap = new Map(dersler.map(d => [d.id, d.ad]))
+  const konuMap = new Map(konular.map(k => [k.id, k.ad]))
+  const kaynakMap = new Map(kaynaklar.map(k => [k.id, k.ad]))
+
+  const sonKayit = ozet?.son_kayit ?? (kayitlar[0]?.tarih ?? null)
+  const uyari = uyariDurumu(sonKayit, simdi)
+  const haftaSiniri = gunEkle(simdi, -7)
+  const haftaGunleri =
+    ozet?.gunler ??
+    Array.from(new Set(kayitlar.filter(k => k.tarih > haftaSiniri).map(k => k.tarih)))
+
+  const toplamDogru = kayitlar.reduce((t, k) => t + k.dogru, 0)
+  const toplamYanlis = kayitlar.reduce((t, k) => t + k.yanlis, 0)
+  const toplamBos = kayitlar.reduce((t, k) => t + k.bos, 0)
+  const toplamSoru = toplamDogru + toplamYanlis + toplamBos
+  const toplamDk = kayitlar.reduce((t, k) => t + k.sure_dk, 0)
+  const aktifGunSayisi = new Set(kayitlar.map(k => k.tarih)).size
+  const genelDogruluk =
+    toplamSoru > 0 ? `%${Math.round((toplamDogru / toplamSoru) * 100)}` : '—'
+
+  const dersOzeti = dersler.map(d => {
+    const dersKayitlari = kayitlar.filter(k => k.ders_id === d.id)
+    const dogru = dersKayitlari.reduce((t, k) => t + k.dogru, 0)
+    const soru = dersKayitlari.reduce((t, k) => t + k.dogru + k.yanlis + k.bos, 0)
+    const sure = dersKayitlari.reduce((t, k) => t + k.sure_dk, 0)
+    const dogruluk = soru > 0 ? `%${Math.round((dogru / soru) * 100)}` : '—'
+    return { ders: d, soru, sure, dogruluk }
+  })
+
+  const gruplar = new Map<string, Kayit[]>()
+  for (const k of kayitlar) {
+    const liste = gruplar.get(k.tarih)
+    if (liste) liste.push(k)
+    else gruplar.set(k.tarih, [k])
+  }
+  const tarihListesi = Array.from(gruplar.keys())
+
+  return (
+    <div className="sayfa-yigin">
+      <section className="sayfa-ust">
+        <div>
+          <Link to="/ogrenciler" className="geri-baglantisi">
+            ← Öğrencilere dön
+          </Link>
+          <div className="baslik-satiri">
+            <h1 className="sayfa-baslik">{ogrenci.ad_soyad}</h1>
+            {!ogrenci.aktif && <span className="rozet rozet--notr">Kapalı hesap</span>}
+            {uyari.seviye === 'kirmizi' && (
+              <span className="rozet rozet--kirmizi">{uyari.metin}</span>
+            )}
+            {uyari.seviye === 'sari' && (
+              <span className="rozet rozet--sari">{uyari.metin}</span>
+            )}
+          </div>
+          <p className="ikincil-yazi">
+            {kocAdi ? `Koç: ${kocAdi}` : 'Koç atanmamış'} · @{ogrenci.kullanici_adi}
+          </p>
+        </div>
+      </section>
+
+      <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">
+        <div className="optik-bolum-ust">
+          <h2 className="bolum-baslik">Son 7 gün</h2>
+          <span className="ikincil-yazi sayisal">{haftaGunleri.length} / 7 gün</span>
+        </div>
+        <OptikHafta gunler={haftaGunleri} referansTarih={simdi} />
+
+        <h2 className="bolum-baslik bolum-baslik--ara">Son 30 gün toplamları</h2>
+        <div className="ozet-serit ozet-serit--dort">
+          <div className="ozet-kutu">
+            <span className="ozet-kutu__deger sayisal">{toplamSoru}</span>
+            <span className="ozet-kutu__etiket">Soru</span>
+          </div>
+          <div className="ozet-kutu">
+            <span className="ozet-kutu__deger sayisal">{sureBicimle(toplamDk)}</span>
+            <span className="ozet-kutu__etiket">Süre</span>
+          </div>
+          <div className="ozet-kutu">
+            <span className="ozet-kutu__deger sayisal">{aktifGunSayisi}</span>
+            <span className="ozet-kutu__etiket">Çalışılan gün</span>
+          </div>
+          <div className="ozet-kutu">
+            <span className="ozet-kutu__deger sayisal">{genelDogruluk}</span>
+            <span className="ozet-kutu__etiket">Doğruluk</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="optik-kagit bolum-kutu" aria-labelledby="ders-tablo-baslik">
+        <h2 id="ders-tablo-baslik" className="bolum-baslik">
+          Derslere göre son 30 gün
+        </h2>
+        <table className="tablo">
+          <thead>
+            <tr>
+              <th scope="col">Ders</th>
+              <th scope="col" className="tablo__sayi">
+                Soru
+              </th>
+              <th scope="col" className="tablo__sayi">
+                Süre
+              </th>
+              <th scope="col" className="tablo__sayi">
+                Doğruluk
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {dersOzeti.map(({ ders, soru, sure, dogruluk }) => (
+              <tr key={ders.id}>
+                <td title={ders.ad}>{kisaDersAdi(ders)}</td>
+                <td className="tablo__sayi sayisal">{soru}</td>
+                <td className="tablo__sayi sayisal">{sure > 0 ? sureBicimle(sure) : '—'}</td>
+                <td className="tablo__sayi sayisal">{dogruluk}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="bolum" aria-labelledby="detay-kayitlar-baslik">
+        <div className="bolum-ust">
+          <h2 id="detay-kayitlar-baslik" className="bolum-baslik">
+            Son 30 gün kayıtları
+          </h2>
+          <span className="ikincil-yazi sayisal">{kayitlar.length} kayıt</span>
+        </div>
+
+        {tarihListesi.length === 0 ? (
+          <BosDurum baslik="Son 30 günde çalışma kaydı yok." />
+        ) : (
+          <div className="gun-gruplari">
+            {tarihListesi.map(gun => {
+              const gunKayitlari = gruplar.get(gun) ?? []
+              const gunSoru = gunKayitlari.reduce(
+                (t, k) => t + k.dogru + k.yanlis + k.bos,
+                0,
+              )
+              const gunDk = gunKayitlari.reduce((t, k) => t + k.sure_dk, 0)
+              return (
+                <section key={gun} className="gun-grubu" aria-label={tarihBasligi(gun, simdi)}>
+                  <div className="gun-grubu__baslik">
+                    <h3 className="gun-grubu__tarih">{tarihBasligi(gun, simdi)}</h3>
+                    <span className="ikincil-yazi sayisal">
+                      {gunSoru} soru · {sureBicimle(gunDk)}
+                    </span>
+                  </div>
+                  <div className="kayit-listesi">
+                    {gunKayitlari.map(k => (
+                      <KayitSatiri
+                        key={k.id}
+                        kayit={k}
+                        dersAdi={dersMap.get(k.ders_id) ?? 'Ders'}
+                        konuAdi={konuMap.get(k.konu_id) ?? 'Konu'}
+                        kaynakAdi={k.kaynak_id ? (kaynakMap.get(k.kaynak_id) ?? null) : null}
+                        saltOkunur
+                      />
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

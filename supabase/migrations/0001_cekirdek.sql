@@ -103,6 +103,9 @@ grant usage on schema ozel to authenticated;
 revoke all on all functions in schema ozel from public;
 grant execute on function ozel.bugun(), ozel.rolum(), ozel.kocum(), ozel.personel_mi() to authenticated;
 
+-- 'hesap' işlevi yalnız profillere dokunur; yeni projelerde bu izin kendiliğinden gelmez.
+grant select, insert on public.profiller to service_role;
+
 grant select on public.profiller, public.dersler, public.konular, public.kaynaklar,
   public.calisma_kayitlari, public.ogrenci_ozet to authenticated;
 grant update (ad_soyad, koc_id, aktif) on public.profiller to authenticated;
