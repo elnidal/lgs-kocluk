@@ -15,7 +15,7 @@ Güncelleme 2026-12-28 · dal `main` · Aşama 4 yayında
 - Telefon ve tablet düzeltmeleri (320, 375, 768, 1024 px ölçüldü) ve Bugün sayfasında kayıt hatırlatması (`src/hatirlatma.ts`, akşam 18.00; yalnız site açıkken görünür, telefon bildirimi yok)
 - Aşama 4 (grafikler, uyarılar, haftalık özet, ağırlıklı net): yayında. Kurallar ve eşikler `src/analiz.ts`; canlıda `ogrenci_analiz` görünümü (0006). SQL ile demo hesabını `testler/analiz-sql.test.ts` karşılaştırır: biri değişirse öteki de değişmeli.
 - Murat gerçek siteye `murat` ile girebildi (28 Ara 2026)
-- Yayın: https://maekoc.vercel.app (Murat seçti, 28 Ara 2026; eski adres https://lgs-kocluk-six.vercel.app da açık) (Vercel `elnidals-projects/lgs-kocluk`); uydurma veriyle `/?demo`
+- Yayın: https://lgs.dersdinliyorum.com (Murat seçti, 28 Ara 2026; Cloudflare'de `lgs` CNAME, DNS only). https://maekoc.vercel.app ve https://lgs-kocluk-six.vercel.app da açık (Vercel `elnidals-projects/lgs-kocluk`); uydurma veriyle `/?demo`
 - Supabase `wvvjjhgqylwskxnvxras` (Frankfurt, Free): 0001-0006 SQL dosyaları ve `hesap` işlevi yüklü; dışarıdan kayıt kapalı; yönetici `murat` tanımlı
 
 ## Kalan işler

@@ -2,8 +2,8 @@
 
 26 sekizinci sınıf öğrencisi ve 7 öğretmen için kapalı, ücretsiz ve gelirsiz koçluk takip sistemi. Öğrenci çalışmasını girer, koçu görev ve not verir, sistem aksayanı gösterir.
 
-- **Site:** https://maekoc.vercel.app
-- **Deneme sürümü (uydurma veri, şifre gerekmez):** https://maekoc.vercel.app/giris?demo
+- **Site:** https://lgs.dersdinliyorum.com
+- **Deneme sürümü (uydurma veri, şifre gerekmez):** https://lgs.dersdinliyorum.com/giris?demo
 
 ### Deneme hesapları
 
