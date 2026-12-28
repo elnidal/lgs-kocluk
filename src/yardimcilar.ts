@@ -408,3 +408,16 @@ export function zamanMetni(iso: string, referans = bugun()): string {
   })
   return `${kisaTarih(tarih, referans)} · ${saat}`
 }
+
+/** LGS neti: üç yanlış bir doğruyu götürür. Yuvarlama yalnız gösterirken yapılır. */
+export function netHesapla(sonuclar: { dogru: number; yanlis: number }[]): number {
+  const dogru = sonuclar.reduce((t, s) => t + s.dogru, 0)
+  const yanlis = sonuclar.reduce((t, s) => t + s.yanlis, 0)
+  return (3 * dogru - yanlis) / 3
+}
+
+/** Neti Türkçe yazar: 16,67 · 18 · -0,33 */
+export function netMetni(net: number): string {
+  const yuvarlak = Math.round(net * 100) / 100
+  return (yuvarlak === 0 ? 0 : yuvarlak).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+}

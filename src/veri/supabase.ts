@@ -4,6 +4,8 @@ import type { Profil, VeriKaynagi } from './arayuz'
 
 const PROFIL = 'id, ad_soyad, kullanici_adi, rol, koc_id, aktif'
 
+const KAYNAK = 'id, ogrenci_id, ders_id, ad, birim, toplam, biten, bitis'
+const DENEME_YOK = 'Deneme değiştirilemedi. Silinmiş olabilir.'
 const GOREV_YOK = 'Görev değiştirilemedi. Silinmiş olabilir ya da bu öğrencinin koçu değilsin.'
 
 export function supabaseKaynagi(): VeriKaynagi {
@@ -55,10 +57,25 @@ export function supabaseKaynagi(): VeriKaynagi {
     },
     async dersler() { return al(await sb.from('dersler').select('*').order('sira')) },
     async konular() { return al(await sb.from('konular').select('*').order('sira')) },
-    async kaynaklar(id) { return al(await sb.from('kaynaklar').select('id, ogrenci_id, ders_id, ad').eq('ogrenci_id', id).order('ad')) },
-    async kaynakEkle(ad, ders_id) {
-      return al(await sb.from('kaynaklar').insert({ ad: ad.trim(), ders_id }).select('id, ogrenci_id, ders_id, ad').single())
+    async kaynaklar(id) { return al(await sb.from('kaynaklar').select(KAYNAK).eq('ogrenci_id', id).order('ad')) },
+    async kaynakEkle(ad, ders_id, ek) {
+      return al(await sb.from('kaynaklar').insert({ ...ek, ad: ad.trim(), ders_id }).select(KAYNAK).single())
     },
+    async kaynakGuncelle(id, k) { degisti(al(await sb.from('kaynaklar').update(k).eq('id', id).select('id')), 'Kitap değiştirilemedi. Silinmiş olabilir.') },
+    async kaynakSil(id) {
+      const r = await sb.from('kaynaklar').delete().eq('id', id).select('id')
+      if (r.error?.code === '23503') throw new Error('Bu kitap çalışma kayıtlarında kullanılıyor, silinemez.')
+      degisti(al(r), 'Kitap silinemedi. Zaten silinmiş olabilir.')
+    },
+    async denemeler(id) {
+      return al(await sb.from('denemeler').select('id, ogrenci_id, tarih, ad, aciklama, sonuclar:deneme_dersleri(ders_id, dogru, yanlis, bos)')
+        .eq('ogrenci_id', id).order('tarih', { ascending: false }).order('id', { ascending: false }))
+    },
+    async denemeKaydet(id, d) {
+      const r = al(await sb.rpc('deneme_kaydet', { p_id: id, p_tarih: d.tarih, p_ad: d.ad.trim(), p_aciklama: d.aciklama, p_sonuclar: d.sonuclar }))
+      if (r === null) throw new Error(DENEME_YOK)
+    },
+    async denemeSil(id) { degisti(al(await sb.from('denemeler').delete().eq('id', id).select('id')), DENEME_YOK) },
     async kayitlar(id, baslangic) {
       return al(await sb.from('calisma_kayitlari')
         .select('id, ogrenci_id, tarih, ders_id, konu_id, kaynak_id, sure_dk, dogru, yanlis, bos, aciklama')

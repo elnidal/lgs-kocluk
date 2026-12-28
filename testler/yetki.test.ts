@@ -197,3 +197,55 @@ describe('görev ve dönüt', () => {
       await expect(olarak(null, sql)).rejects.toThrow(/permission denied/)
   })
 })
+
+describe('deneme ve kitap', () => {
+  const kaydet = (id: number | string, sonuclar: object, tarih = BUGUN) =>
+    `select deneme_kaydet(${id}, ${tarih}, 'Deneme 1', null, '${JSON.stringify(sonuclar)}'::jsonb) as id`
+  const TR = { ders_id: 1, dogru: 15, yanlis: 3, bos: 2 }
+  const DIN = { ders_id: 5, dogru: 9, yanlis: 1, bos: 0 }
+  const say = async () => (await db.query<any>('select (select count(*) from denemeler)::int d, (select count(*) from deneme_dersleri)::int s')).rows[0]
+  let d: number
+  beforeAll(async () => { d = (await olarak(A, kaydet('null', [TR, DIN])))[0].id })
+  test('öğrenci denemesini kaydeder ve düzeltir, eski ders satırı kalmaz', async () => {
+    expect(await say()).toEqual({ d: 1, s: 2 })
+    expect(await olarak(A, kaydet(d, [{ ...TR, dogru: 16, bos: 1 }]))).toEqual([{ id: d }])
+    expect(await olarak(A, `select ogrenci_id, ders_id, dogru from deneme_dersleri`)).toEqual([{ ogrenci_id: A, ders_id: 1, dogru: 16 }])
+  })
+  test('hatalı sonuç hiçbir şey kaydetmez', async () => {
+    const once = await say()
+    for (const s of [[], [{ ...TR, bos: 3 }], [TR, { ...DIN, dogru: 10 }], [TR, TR], [{ ...TR, ders_id: 901 }], [{ ...TR, dogru: 21, bos: -4 }]])
+      await expect(olarak(A, kaydet('null', s))).rejects.toThrow()
+    await expect(olarak(A, kaydet(d, [{ ...TR, bos: 9 }]))).rejects.toThrow()
+    await expect(olarak(A, kaydet('null', [TR], `${BUGUN} + 1`))).rejects.toThrow()
+    await expect(olarak(A, kaydet('null', [TR], `date '2026-07-31'`))).rejects.toThrow()
+    expect(await say()).toEqual(once)
+  })
+  test('başka öğrenci göremez, değiştiremez, silemez, ders ekleyemez', async () => {
+    expect(await olarak(B, 'select * from denemeler')).toEqual([])
+    expect(await olarak(B, 'select * from deneme_dersleri')).toEqual([])
+    expect(await olarak(B, kaydet(d, [TR]))).toEqual([{ id: null }])
+    expect(await olarak(B, `delete from denemeler where id = ${d} returning id`)).toEqual([])
+    expect(await olarak(B, `delete from deneme_dersleri where deneme_id = ${d} returning ders_id`)).toEqual([])
+    await expect(olarak(B, `insert into deneme_dersleri (deneme_id, ders_id, dogru, yanlis, bos) values (${d}, 5, 9, 1, 0)`)).rejects.toThrow()
+  })
+  test('öğretmen ve yönetici görür ama yazamaz; dışarıdan kimse okuyamaz', async () => {
+    for (const k of [KOC1, KOC2, YON]) {
+      expect(await olarak(k, 'select id from denemeler')).toHaveLength(1)
+      await expect(olarak(k, kaydet('null', [TR]))).rejects.toThrow()
+      expect(await olarak(k, `delete from denemeler where id = ${d} returning id`)).toEqual([])
+      expect(await olarak(k, `update kaynaklar set biten = 1 where id = 501 returning id`)).toEqual([])
+    }
+    for (const sql of ['select * from denemeler', 'select * from deneme_dersleri', kaydet('null', [TR])])
+      await expect(olarak(null, sql)).rejects.toThrow(/permission denied/)
+    await expect(olarak(KAPALI, kaydet('null', [TR]))).rejects.toThrow()
+  })
+  test('kitap ilerlemesi: kendi kitabı olur, toplamı aşamaz, başkasınınki olmaz', async () => {
+    expect(await olarak(A, `update kaynaklar set toplam = 40, biten = 40, bitis = ${BUGUN} where id = 501 returning biten`)).toEqual([{ biten: 40 }])
+    await expect(olarak(A, 'update kaynaklar set biten = 41 where id = 501')).rejects.toThrow()
+    expect(await olarak(B, 'update kaynaklar set biten = 1 where id = 501 returning id')).toEqual([])
+  })
+  test('silinen denemenin ders satırları da gider', async () => {
+    expect(await olarak(A, `delete from denemeler where id = ${d} returning id`)).toHaveLength(1)
+    expect(await say()).toEqual({ d: 0, s: 0 })
+  })
+})

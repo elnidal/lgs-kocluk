@@ -1,9 +1,13 @@
 // Ekranlar veriye yalnız bu sözleşme üzerinden ulaşır.
 export type Rol = 'ogrenci' | 'ogretmen' | 'yonetici'
 export interface Profil { id: string; ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; aktif: boolean }
-export interface Ders { id: number; ad: string; sira: number }
+/** deneme_soru: LGS'deki soru sayısı (20 ya da 10). */
+export interface Ders { id: number; ad: string; sira: number; deneme_soru: number | null }
 export interface Konu { id: number; ders_id: number; ad: string; sira: number }
-export interface Kaynak { id: number; ogrenci_id: string; ders_id: number | null; ad: string }
+export type Birim = 'test' | 'sayfa' | 'deneme'
+/** toplam bilinmiyorsa null. bitis: kitabın bitirildiği gün; null ise sürüyor. biten <= toplam. */
+export interface KaynakBilgisi { ad: string; ders_id: number | null; birim: Birim; toplam: number | null; biten: number; bitis: string | null }
+export interface Kaynak extends KaynakBilgisi { id: number; ogrenci_id: string }
 /** Tarihler 'YYYY-AA-GG' metnidir. */
 export interface YeniKayit {
   tarih: string; ders_id: number; konu_id: number; kaynak_id: number | null
@@ -26,6 +30,11 @@ export interface YeniGorev {
 /** tamamlandi: öğrencinin işaretlediği an ya da null. */
 export interface Gorev extends YeniGorev { id: number; ogrenci_id: string; tamamlandi: string | null }
 export interface Donut { id: number; ogrenci_id: string; yazan_id: string | null; metin: string; okundu: string | null; olusturma: string }
+/** dogru + yanlis + bos = dersin deneme_soru sayısı. */
+export interface DenemeSonucu { ders_id: number; dogru: number; yanlis: number; bos: number }
+/** Yalnız girilen dersler bulunur (branş denemesi olabilir); en az bir ders. Tarih 2026-08-01 ile bugün arası. */
+export interface YeniDeneme { tarih: string; ad: string; aciklama: string | null; sonuclar: DenemeSonucu[] }
+export interface Deneme extends YeniDeneme { id: number; ogrenci_id: string }
 export interface YeniHesap { ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; sifre: string }
 
 /** Hata olursa kullanıcıya gösterilebilecek Türkçe iletili Error fırlatır. */
@@ -37,7 +46,15 @@ export interface VeriKaynagi {
   dersler(): Promise<Ders[]>
   konular(): Promise<Konu[]>
   kaynaklar(ogrenciId: string): Promise<Kaynak[]>
-  kaynakEkle(ad: string, dersId: number | null): Promise<Kaynak>
+  kaynakEkle(ad: string, dersId: number | null, ek?: { birim: Birim; toplam: number | null }): Promise<Kaynak>
+  kaynakGuncelle(id: number, k: KaynakBilgisi): Promise<void>
+  /** Çalışma kaydında kullanılan kaynak silinemez. */
+  kaynakSil(id: number): Promise<void>
+  /** Yeniden eskiye. */
+  denemeler(ogrenciId: string): Promise<Deneme[]>
+  /** id null ise yeni deneme. Yalnız öğrencinin kendisi; ya hepsi ya hiçbiri kaydedilir. */
+  denemeKaydet(id: number | null, d: YeniDeneme): Promise<void>
+  denemeSil(id: number): Promise<void>
   /** Yeniden eskiye sıralı. */
   kayitlar(ogrenciId: string, baslangic: string): Promise<Kayit[]>
   kayitEkle(k: YeniKayit): Promise<void>
