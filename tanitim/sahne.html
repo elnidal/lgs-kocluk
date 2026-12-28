@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, initial-scale=1.0" />
+    <title>LGS Koçluk Takip - Kayıt Sahnesi</title>
+    <script type="module">
+      import '@fontsource/barlow-semi-condensed/600.css'
+      import '@fontsource/barlow-semi-condensed/700.css'
+    </script>
+    <style>
+      :root {
+        --kagit: #FFFFFF;
+        --zemin: #FBF5F6;
+        --gul: #B3264A;
+        --gul-koyu: #8F1D3A;
+        --acik-gul: #F3D9DF;
+        --kursun: #2B2D33;
+        --ikincil: #62656E;
+        --cizgi: #E8CCD3;
+        --form-yazi: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+        --karalama: repeating-linear-gradient(
+          128deg,
+          rgba(255, 255, 255, 0.13) 0 0.8px,
+          transparent 0.8px 2px,
+          rgba(0, 0, 0, 0.16) 2px 2.8px,
+          transparent 2.8px 3.6px
+        );
+        --hiza: repeating-linear-gradient(
+          90deg,
+          var(--kursun) 0 8px,
+          transparent 8px 24px
+        );
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: var(--zemin);
+        color: var(--kursun);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tuval {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .hiza-serit {
+        height: 12px;
+        width: 100%;
+        background: var(--hiza) 18px 0 / 100% 12px no-repeat var(--kagit);
+        border-bottom: 1.5px solid var(--cizgi);
+        flex-shrink: 0;
+      }
+
+      .hiza-serit--alt {
+        border-bottom: 0;
+        border-top: 1.5px solid var(--cizgi);
+      }
+
+      /* Tam ekran yazı düzeni (açılış ve kapanış) */
+      .yazi-duzen {
+        display: none;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        padding: 64px 96px;
+      }
+
+      body[data-duzen="yazi"] .yazi-duzen {
+        display: flex;
+      }
+
+      body[data-duzen="yazi"] .cihaz-duzen {
+        display: none;
+      }
+
+      .yazi-kart {
+        width: 100%;
+        max-width: 1480px;
+        background-color: var(--kagit);
+        border: 2px solid var(--cizgi);
+        border-radius: 12px;
+        padding: 64px 76px;
+        display: flex;
+        flex-direction: column;
+        gap: 34px;
+      }
+
+      .yazi-kart::before,
+      .yazi-kart::after {
+        content: "";
+        height: 12px;
+        background: var(--hiza);
+      }
+
+      .yazi-marka {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        font-family: var(--form-yazi);
+        font-size: 38px;
+        font-weight: 700;
+        color: var(--kursun);
+      }
+
+      .yazi-marka__kabarcik {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--karalama) var(--kursun);
+        border: 4px solid var(--gul);
+        flex-shrink: 0;
+      }
+
+      .yazi-baslik {
+        margin: 0;
+        font-family: var(--form-yazi);
+        font-size: 74px;
+        line-height: 1.1;
+        font-weight: 700;
+        color: var(--gul);
+      }
+
+      .yazi-govde {
+        margin: 0;
+        font-size: 42px;
+        line-height: 1.45;
+        font-weight: 500;
+        color: var(--kursun);
+      }
+
+      .yazi-alt {
+        margin: 0;
+        padding-top: 24px;
+        border-top: 2px solid var(--acik-gul);
+        font-family: var(--form-yazi);
+        font-size: 38px;
+        font-weight: 700;
+        color: var(--ikincil);
+      }
+
+      .yazi-alt:empty {
+        display: none;
+      }
+
+      /* Cihaz + anlatım düzeni (telefon ve tablet) */
+      .cihaz-duzen {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 36px 56px;
+        gap: 56px;
+        min-height: 0;
+      }
+
+      body[data-duzen="tablet"] .cihaz-duzen {
+        padding: 36px 48px;
+        gap: 44px;
+      }
+
+      .cihaz-sutun {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      body[data-duzen="telefon"] .cihaz-sutun {
+        width: 584px;
+      }
+
+      body[data-duzen="tablet"] .cihaz-sutun {
+        width: 1152px;
+      }
+
+      .cihaz-cerceve {
+        background-color: var(--kagit);
+        border: 3px solid var(--kursun);
+        border-radius: 28px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      body[data-duzen="tablet"] .cihaz-cerceve {
+        border-radius: 20px;
+      }
+
+      .iframe-yuva {
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px;
+        border: 1.5px solid var(--cizgi);
+        background-color: var(--zemin);
+      }
+
+      body[data-duzen="telefon"] .iframe-yuva {
+        width: 554px;
+        height: 943px;
+      }
+
+      body[data-duzen="tablet"] .iframe-yuva {
+        width: 1126px;
+        height: 845px;
+        border-radius: 10px;
+      }
+
+      #site {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border: 0;
+        background-color: var(--zemin);
+        transform-origin: 0 0;
+      }
+
+      body[data-duzen="telefon"] #site {
+        width: 390px;
+        height: 664px;
+        transform: scale(1.42);
+      }
+
+      body[data-duzen="tablet"] #site {
+        width: 1024px;
+        height: 768px;
+        transform: scale(1.1);
+      }
+
+      /* Sağ bilgi ve altyazı sütunu */
+      .bilgi-sutun {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 0;
+        gap: 32px;
+      }
+
+      .ust-grup {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+
+      /* Bölüm göstergesi: Öğrenci / Öğretmen iki optik kabarcık */
+      .bolum-gosterge {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 32px;
+      }
+
+      .bolum-oge {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--form-yazi);
+        font-size: 36px;
+        font-weight: 700;
+        color: var(--ikincil);
+      }
+
+      .bolum-oge--etkin {
+        color: var(--kursun);
+      }
+
+      .bolum-kabarcik {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid var(--gul);
+        background-color: var(--kagit);
+        flex-shrink: 0;
+      }
+
+      .bolum-oge--etkin .bolum-kabarcik {
+        background: var(--karalama) var(--kursun);
+        border-color: var(--kursun);
+        border-radius: 49% 51% 47% 53% / 52% 48% 53% 47%;
+      }
+
+      .sahne-baslik {
+        margin: 0;
+        font-family: var(--form-yazi);
+        font-size: 56px;
+        line-height: 1.12;
+        font-weight: 700;
+        color: var(--kursun);
+      }
+
+      body[data-duzen="tablet"] .sahne-baslik {
+        font-size: 48px;
+      }
+
+      .altyazi-kutu {
+        background-color: var(--kagit);
+        border: 2px solid var(--cizgi);
+        border-left: 8px solid var(--gul);
+        border-radius: 10px;
+        padding: 36px 40px;
+      }
+
+      body[data-duzen="tablet"] .altyazi-kutu {
+        padding: 30px 34px;
+      }
+
+      .altyazi-metin {
+        margin: 0;
+        font-size: 38px;
+        line-height: 1.42;
+        font-weight: 500;
+        color: var(--kursun);
+      }
+
+      body[data-duzen="tablet"] .altyazi-metin {
+        font-size: 35px;
+        line-height: 1.4;
+      }
+
+      .site-alt-etiket {
+        font-family: var(--form-yazi);
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--ikincil);
+      }
+
+      /* Yapay imleç katmanı */
+      .imlec-katmani {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9999;
+      }
+
+      .yapay-imlec {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 28px;
+        height: 28px;
+        margin-left: -14px;
+        margin-top: -14px;
+        border-radius: 50%;
+        background-color: rgba(179, 38, 74, 0.92);
+        border: 3.5px solid var(--kagit);
+        opacity: 0;
+        transform: translate3d(-100px, -100px, 0);
+        transition:
+          transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 140ms ease;
+      }
+
+      .yapay-imlec--gorunur {
+        opacity: 1;
+      }
+
+      .tikla-halka {
+        position: fixed;
+        width: 28px;
+        height: 28px;
+        margin-left: -14px;
+        margin-top: -14px;
+        border-radius: 50%;
+        border: 4px solid var(--gul);
+        background: transparent;
+        pointer-events: none;
+        animation: halka-ac 420ms ease-out forwards;
+      }
+
+      @keyframes halka-ac {
+        0% {
+          transform: scale(0.9);
+          opacity: 0.95;
+        }
+        100% {
+          transform: scale(2.4);
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body data-duzen="yazi">
+    <div class="tuval">
+      <div class="hiza-serit" aria-hidden="true"></div>
+
+      <section class="yazi-duzen" aria-label="Yazı sahnesi">
+        <div class="yazi-kart">
+          <div class="yazi-marka">
+            <span class="yazi-marka__kabarcik" aria-hidden="true"></span>
+            <span>LGS Koçluk Takip</span>
+          </div>
+          <h1 id="yazi-baslik" class="yazi-baslik">lgs.dersdinliyorum.com</h1>
+          <p id="yazi-govde" class="yazi-govde"></p>
+          <p id="yazi-alt" class="yazi-alt"></p>
+        </div>
+      </section>
+
+      <section class="cihaz-duzen" aria-label="Uygulama sahnesi">
+        <div class="cihaz-sutun">
+          <div class="cihaz-cerceve">
+            <div class="iframe-yuva">
+              <iframe id="site" title="LGS Koçluk Takip uygulaması" src="about:blank"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bilgi-sutun">
+          <div class="ust-grup">
+            <div class="bolum-gosterge" aria-label="Bölüm göstergesi">
+              <div id="bolum-ogrenci" class="bolum-oge">
+                <span class="bolum-kabarcik" aria-hidden="true"></span>
+                <span>Öğrenci</span>
+              </div>
+              <div id="bolum-ogretmen" class="bolum-oge">
+                <span class="bolum-kabarcik" aria-hidden="true"></span>
+                <span>Öğretmen</span>
+              </div>
+            </div>
+
+            <h1 id="sahne-baslik" class="sahne-baslik"></h1>
+          </div>
+
+          <div class="altyazi-kutu">
+            <p id="altyazi-metin" class="altyazi-metin"></p>
+          </div>
+
+          <div class="site-alt-etiket">lgs.dersdinliyorum.com</div>
+        </aside>
+      </section>
+
+      <div class="hiza-serit hiza-serit--alt" aria-hidden="true"></div>
+    </div>
+
+    <div id="imlec-katmani" class="imlec-katmani" aria-hidden="true">
+      <div id="yapay-imlec" class="yapay-imlec"></div>
+    </div>
+
+    <script>
+      (() => {
+        const iframe = document.getElementById('site')
+        const yaziBaslik = document.getElementById('yazi-baslik')
+        const yaziGovde = document.getElementById('yazi-govde')
+        const yaziAlt = document.getElementById('yazi-alt')
+        const sahneBaslik = document.getElementById('sahne-baslik')
+        const altyaziMetin = document.getElementById('altyazi-metin')
+        const bolumOgrenci = document.getElementById('bolum-ogrenci')
+        const bolumOgretmen = document.getElementById('bolum-ogretmen')
+        const imlec = document.getElementById('yapay-imlec')
+        const imlecKatmani = document.getElementById('imlec-katmani')
+
+        let sonX = -100
+        let sonY = -100
+
+        window.__sahne = {
+          ayarla({ duzen, bolum, baslik, anlatim, altBilgi }) {
+            document.body.dataset.duzen = duzen || 'yazi'
+            bolumOgrenci.classList.toggle('bolum-oge--etkin', bolum === 'ogrenci')
+            bolumOgretmen.classList.toggle('bolum-oge--etkin', bolum === 'ogretmen')
+
+            if (duzen === 'yazi') {
+              yaziBaslik.textContent = baslik || ''
+              yaziGovde.textContent = anlatim || ''
+              yaziAlt.textContent = altBilgi || ''
+              this.imlecGizle()
+            } else {
+              sahneBaslik.textContent = baslik || ''
+              altyaziMetin.textContent = anlatim || ''
+            }
+          },
+
+          yukle(url) {
+            return new Promise((resolve, reject) => {
+              const zamanlayici = setTimeout(() => {
+                iframe.removeEventListener('load', yuklendi)
+                reject(new Error('iframe yükleme zaman aşımı: ' + url))
+              }, 8000)
+
+              function yuklendi() {
+                clearTimeout(zamanlayici)
+                iframe.removeEventListener('load', yuklendi)
+                resolve()
+              }
+
+              iframe.addEventListener('load', yuklendi)
+              iframe.src = url
+            })
+          },
+
+          iframeNoktasi(rect) {
+            const cerceve = iframe.getBoundingClientRect()
+            const olcekX = iframe.offsetWidth ? cerceve.width / iframe.offsetWidth : 1
+            const olcekY = iframe.offsetHeight ? cerceve.height / iframe.offsetHeight : 1
+            return {
+              x: Math.round(cerceve.left + (rect.left + rect.width / 2) * olcekX),
+              y: Math.round(cerceve.top + (rect.top + rect.height / 2) * olcekY),
+            }
+          },
+
+          imlecGit(x, y) {
+            sonX = x
+            sonY = y
+            imlec.classList.add('yapay-imlec--gorunur')
+            imlec.style.transform = `translate3d(${x}px, ${y}px, 0)`
+          },
+
+          imlecBas(x, y) {
+            this.imlecGit(x, y)
+            const halka = document.createElement('div')
+            halka.className = 'tikla-halka'
+            halka.style.left = `${x}px`
+            halka.style.top = `${y}px`
+            imlecKatmani.appendChild(halka)
+            setTimeout(() => halka.remove(), 460)
+          },
+
+          imlecGizle() {
+            imlec.classList.remove('yapay-imlec--gorunur')
+            imlec.style.transform = `translate3d(${sonX}px, ${sonY}px, 0)`
+          },
+        }
+      })()
+    </script>
+  </body>
+</html>
