@@ -27,7 +27,8 @@ export function CalismaFormu() {
   const duzenlemeId = id !== undefined && /^\d+$/.test(id) ? Number(id) : null
   const donusYolu = ((location.state as DonusDurumu | null)?.donus) || '/bugun'
 
-  const simdi = bugun()
+  // Form açıkken gece yarısı geçerse yazılanlar silinmesin diye gün sabit tutulur.
+  const [simdi] = useState(() => bugun())
   const enEskiTarih = gunEkle(simdi, -7)
 
   const [dersler, setDersler] = useState<Ders[]>([])
@@ -39,7 +40,7 @@ export function CalismaFormu() {
 
   const [dersId, setDersId] = useState<number>(1)
   const [konuId, setKonuId] = useState<number>(0)
-  const [sureStr, setSureStr] = useState<string>('30')
+  const [sureStr, setSureStr] = useState<string>('')
   const [dogruStr, setDogruStr] = useState<string>('')
   const [yanlisStr, setYanlisStr] = useState<string>('')
   const [bosStr, setBosStr] = useState<string>('')
@@ -99,9 +100,8 @@ export function CalismaFormu() {
         const son = sonSecimOku(profil.id)
         const baslangicDers =
           son && d.some(x => x.id === son.ders_id) ? son.ders_id : (d[0]?.id ?? 1)
-        const dersKonulari = k.filter(x => x.ders_id === baslangicDers)
         setDersId(baslangicDers)
-        setKonuId(dersKonulari[0]?.id ?? 0)
+        setKonuId(0)
         setTarih(simdi)
 
         if (son && son.kaynak_id !== null) {
@@ -126,8 +126,7 @@ export function CalismaFormu() {
 
   function dersSec(yeniDersId: number) {
     setDersId(yeniDersId)
-    const dersKonulari = konular.filter(k => k.ders_id === yeniDersId)
-    setKonuId(dersKonulari[0]?.id ?? 0)
+    setKonuId(0)
     if (kaynakId) {
       const seciliKaynak = kaynaklar.find(x => String(x.id) === kaynakId)
       if (seciliKaynak && seciliKaynak.ders_id !== null && seciliKaynak.ders_id !== yeniDersId) {
@@ -182,7 +181,7 @@ export function CalismaFormu() {
     }
     const sure = sayiOku(sureStr)
     if (sure === null || sure < 1 || sure > 720) {
-      setFormHatasi('Süre 1 ile 720 dakika arasında olmalı.')
+      setFormHatasi(sureStr.trim() === '' ? 'Kaç dakika çalıştığını seç ya da yaz.' : 'Süre 1 ile 720 dakika arasında olmalı.')
       return
     }
     const dogru = sayiOku(dogruStr)
@@ -279,8 +278,6 @@ export function CalismaFormu() {
         </div>
       </div>
 
-      {formHatasi && <HataKutusu ileti={formHatasi} />}
-
       <form onSubmit={kaydet} className="optik-kagit bolum-kutu form-yigin" noValidate>
         <fieldset className="alan-grubu">
           <legend className="alan__etiket">Ders</legend>
@@ -323,6 +320,9 @@ export function CalismaFormu() {
             onChange={e => setKonuId(Number(e.target.value))}
             disabled={kaydediyor}
           >
+            <option value={0} disabled>
+              Konu seç
+            </option>
             {dersKonulari.map(k => (
               <option key={k.id} value={k.id}>
                 {k.ad}
@@ -561,6 +561,7 @@ export function CalismaFormu() {
           <p className="alan__yardim">En çok 7 gün geriye kayıt girebilirsin.</p>
         </div>
 
+        {formHatasi && <HataKutusu ileti={formHatasi} />}
         <div className="form-alt-dugmeler">
           <button
             type="submit"

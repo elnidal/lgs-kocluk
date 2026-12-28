@@ -1,6 +1,5 @@
--- MEB 2026-2027 8. sınıf LGS ders ve konu listesi (2018 öğretim programı sırasıyla).
--- Sonunda "-- kontrol" olan satırlar zümre öğretmeni onayı için işaretlenmiştir.
-
+-- 2027 LGS ders ve konu listesi (8. sınıf, 2018 öğretim programı). Araştırma: gorevler/02-rapor.md
+-- 2027 LGS kılavuzu yayımlanınca yeniden kontrol edilecek.
 insert into public.dersler (id, ad, sira) values
   (1, 'Türkçe', 1),
   (2, 'Matematik', 2),
@@ -10,22 +9,23 @@ insert into public.dersler (id, ad, sira) values
   (6, 'İngilizce', 6);
 
 insert into public.konular (id, ders_id, ad, sira) values
-  -- 1. Türkçe
   (101, 1, 'Sözcükte Anlam', 1),
   (102, 1, 'Cümlede Anlam', 2),
-  (103, 1, 'Parçada Anlam', 3),
-  (104, 1, 'Sözel Mantık ve Muhakeme', 4), -- kontrol
-  (105, 1, 'Görsel, Grafik ve Tablo Okuma', 5),
-  (106, 1, 'Metin Türleri ve Söz Sanatları', 6),
-  (107, 1, 'Fiilimsiler', 7),
-  (108, 1, 'Cümlenin Ögeleri', 8),
-  (109, 1, 'Fiilde Çatı', 9),
-  (110, 1, 'Cümle Türleri', 10),
-  (111, 1, 'Anlatım Bozuklukları', 11), -- kontrol
-  (112, 1, 'Yazım Kuralları', 12),
-  (113, 1, 'Noktalama İşaretleri', 13),
-
-  -- 2. Matematik
+  (103, 1, 'Paragrafta Konu ve Ana Düşünce', 3),
+  (104, 1, 'Paragrafta Yardımcı Düşünce', 4),
+  (105, 1, 'Paragrafın Yapısı', 5),
+  (106, 1, 'Metinden Çıkarım ve Yorumlama', 6),
+  (107, 1, 'Anlatım Biçimleri ve Düşünceyi Geliştirme', 7),
+  (108, 1, 'Sözel Mantık ve Muhakeme', 8),
+  (109, 1, 'Görsel, Grafik ve Tablo Okuma', 9),
+  (110, 1, 'Metin Türleri ve Söz Sanatları', 10),
+  (111, 1, 'Fiilimsiler', 11),
+  (112, 1, 'Cümlenin Ögeleri', 12),
+  (113, 1, 'Fiilde Çatı', 13),
+  (114, 1, 'Cümle Türleri', 14),
+  (115, 1, 'Anlatım Bozuklukları', 15),
+  (116, 1, 'Yazım Kuralları', 16),
+  (117, 1, 'Noktalama İşaretleri', 17),
   (201, 2, 'Çarpanlar ve Katlar', 1),
   (202, 2, 'Üslü İfadeler', 2),
   (203, 2, 'Kareköklü İfadeler', 3),
@@ -38,8 +38,6 @@ insert into public.konular (id, ders_id, ad, sira) values
   (210, 2, 'Eşlik ve Benzerlik', 10),
   (211, 2, 'Dönüşüm Geometrisi', 11),
   (212, 2, 'Geometrik Cisimler', 12),
-
-  -- 3. Fen Bilimleri
   (301, 3, 'Mevsimlerin Oluşumu', 1),
   (302, 3, 'İklim ve Hava Hareketleri', 2),
   (303, 3, 'DNA ve Genetik Kod', 3),
@@ -53,33 +51,47 @@ insert into public.konular (id, ders_id, ad, sira) values
   (311, 3, 'Kimyasal Tepkimeler', 11),
   (312, 3, 'Asitler ve Bazlar', 12),
   (313, 3, 'Maddenin Isı ile Etkileşimi', 13),
-  (314, 3, 'Türkiye''de Kimya Endüstrisi', 14), -- kontrol
+  (314, 3, 'Türkiye''de Kimya Endüstrisi', 14),
   (315, 3, 'Basit Makineler', 15),
   (316, 3, 'Besin Zinciri ve Enerji Akışı', 16),
   (317, 3, 'Enerji Dönüşümleri (Fotosentez ve Solunum)', 17),
   (318, 3, 'Madde Döngüleri ve Çevre Sorunları', 18),
-  (319, 3, 'Sürdürülebilir Kalkınma', 19), -- kontrol
+  (319, 3, 'Sürdürülebilir Kalkınma', 19),
   (320, 3, 'Elektrik Yükleri ve Elektriklenme', 20),
   (321, 3, 'Elektrik Yüklü Cisimler', 21),
   (322, 3, 'Elektrik Enerjisinin Dönüşümü', 22),
-
-  -- 4. T.C. İnkılap Tarihi ve Atatürkçülük
-  (401, 4, 'Bir Kahraman Doğuyor', 1),
-  (402, 4, 'Millî Uyanış: Bağımsızlık Yolunda Atılan Adımlar', 2),
-  (403, 4, 'Millî Bir Destan: Ya İstiklal Ya Ölüm!', 3),
-  (404, 4, 'Atatürkçülük ve Çağdaşlaşan Türkiye', 4),
-  (405, 4, 'Demokratikleşme Çabaları', 5),
-  (406, 4, 'Atatürk Dönemi Türk Dış Politikası', 6),
-  (407, 4, 'Atatürk''ün Ölümü ve Sonrası', 7), -- kontrol
-
-  -- 5. Din Kültürü ve Ahlak Bilgisi
-  (501, 5, 'Kader İnancı', 1),
-  (502, 5, 'Zekât ve Sadaka', 2),
-  (503, 5, 'Din ve Hayat', 3),
-  (504, 5, 'Hz. Muhammed''in Örnekliği', 4),
-  (505, 5, 'Kur''an-ı Kerim ve Özellikleri', 5),
-
-  -- 6. İngilizce
+  (401, 4, 'Avrupa''daki Gelişmeler ve Osmanlı', 1),
+  (402, 4, 'Mustafa Kemal''in Öğrenim ve Fikir Hayatı', 2),
+  (403, 4, 'Mustafa Kemal''in Askerlik Hayatı', 3),
+  (404, 4, 'I. Dünya Savaşı ve Osmanlı Cepheleri', 4),
+  (405, 4, 'Mondros, İşgaller, Cemiyetler ve Kuvâ-yı Millîye', 5),
+  (406, 4, 'Millî Mücadele Hazırlık (Genelge ve Kongreler)', 6),
+  (407, 4, 'Misakımillî, TBMM, Ayaklanmalar ve Sevr', 7),
+  (408, 4, 'Doğu ve Güney Cepheleri', 8),
+  (409, 4, 'Batı Cephesi, Maarif Kongresi ve Tekâlif-i Millîye', 9),
+  (410, 4, 'Mudanya, Lozan ve Millî Mücadele''de Sanat', 10),
+  (411, 4, 'Atatürk İlkeleri', 11),
+  (412, 4, 'Siyasi ve Hukuk Alanında İnkılaplar', 12),
+  (413, 4, 'Eğitim, Kültür ve Toplumsal Alanda İnkılaplar', 13),
+  (414, 4, 'Ekonomi ve Sağlık Alanında İnkılaplar', 14),
+  (415, 4, 'Demokratikleşme Çabaları', 15),
+  (416, 4, 'Atatürk Dönemi Türk Dış Politikası', 16),
+  (417, 4, 'Atatürk''ün Ölümü ve Sonrası', 17),
+  (501, 5, 'Kader, Kaza ve Evrendeki Yasalar', 1),
+  (502, 5, 'İnsanın İradesi, Sorumluluğu ve Kader Kavramları', 2),
+  (503, 5, 'Hz. Musa ve Âyetü''l-Kürsî', 3),
+  (504, 5, 'İslam''da Paylaşma ve Yardımlaşma', 4),
+  (505, 5, 'Zekât ve Sadaka İbadeti ve Faydaları', 5),
+  (506, 5, 'Hz. Şuayb ve Mâûn Suresi', 6),
+  (507, 5, 'Din, Birey ve Toplum', 7),
+  (508, 5, 'Dinin Temel Gayesi (Beş Temel Esas)', 8),
+  (509, 5, 'Hz. Yusuf ve Asr Suresi', 9),
+  (510, 5, 'Hz. Muhammed''in Doğruluğu, Merhameti ve İstişaresi', 10),
+  (511, 5, 'Hz. Muhammed''in Cesaret, Hak Gözetme ve İnsana Değeri', 11),
+  (512, 5, 'Kureyş Suresi ve Anlamı', 12),
+  (513, 5, 'İslam Dininin Temel Kaynakları', 13),
+  (514, 5, 'Kur''an-ı Kerim''in Ana Konuları ve Özellikleri', 14),
+  (515, 5, 'Hz. Nuh (a.s.)', 15),
   (601, 6, 'Friendship', 1),
   (602, 6, 'Teen Life', 2),
   (603, 6, 'In the Kitchen', 3),
