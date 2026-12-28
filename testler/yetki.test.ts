@@ -32,6 +32,7 @@ beforeAll(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;
     alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;`)
   for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
   await db.exec(`
@@ -145,5 +146,54 @@ describe('yönetici ve dışarısı', () => {
   test('giriş yapmayan hiçbir tabloyu okuyamaz', async () => {
     for (const t of ['profiller', 'dersler', 'konular', 'kaynaklar', 'calisma_kayitlari', 'ogrenci_ozet'])
       await expect(olarak(null, `select * from ${t}`)).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('görev ve dönüt', () => {
+  // Bu noktada A ve B'nin koçu KOC1 (yönetici testi B'yi taşıdı); ayrım için B, KOC2'ye alınır.
+  const gorev = (kime: string, ek = '') => `insert into gorevler (ogrenci_id, tarih, ders_id, konu_id, baslik, hedef_soru)
+    values ('${kime}', ${BUGUN}, 901, ${ek || 9001}, 'Test görevi', 20) returning id`
+  const donut = (kime: string) => `insert into donutler (ogrenci_id, metin) values ('${kime}', 'Güzel gidiyorsun') returning id`
+  let g: number, d: number
+  beforeAll(async () => {
+    await db.exec(`update profiller set koc_id = '${KOC2}' where id = '${B}'`)
+    g = (await olarak(KOC1, gorev(A)))[0].id
+    d = (await olarak(KOC1, donut(A)))[0].id
+  })
+  test('koç yalnız kendi öğrencisine, yönetici herkese yazar', async () => {
+    for (const sql of [gorev(B), donut(B), gorev(KOC2)]) await expect(olarak(KOC1, sql)).rejects.toThrow()
+    expect(await olarak(YON, gorev(B))).toHaveLength(1)
+    await expect(olarak(KOC1, gorev(A, '9002'))).rejects.toThrow()
+  })
+  test('başka koç görür ama değiştiremez, silemez; görev başka öğrenciye taşınamaz', async () => {
+    expect(await olarak(KOC2, `select id from gorevler where id = ${g}`)).toHaveLength(1)
+    expect(await olarak(KOC2, `update gorevler set baslik = 'xx' where id = ${g} returning id`)).toEqual([])
+    expect(await olarak(KOC2, `delete from gorevler where id = ${g} returning id`)).toEqual([])
+    expect(await olarak(KOC2, `delete from donutler where id = ${d} returning id`)).toEqual([])
+    await expect(olarak(KOC1, `update gorevler set ogrenci_id = '${B}' where id = ${g}`)).rejects.toThrow()
+  })
+  test('öğrenci kendi görevini işaretler, içeriğini değiştiremez, silemez, kendine görev yazamaz', async () => {
+    expect(await olarak(A, `select gorev_isaretle(${g}, true) as t`)).toEqual([{ t: true }])
+    const ozet = await olarak(KOC1, `select hafta_gorev, hafta_gorev_biten, hafta_soru from ogrenci_ozet where ogrenci_id = '${A}'`)
+    expect(ozet).toEqual([{ hafta_gorev: 1, hafta_gorev_biten: 1, hafta_soru: 20 }])
+    expect(await olarak(A, `update gorevler set baslik = 'kolay' where id = ${g} returning id`)).toEqual([])
+    expect(await olarak(A, `delete from gorevler where id = ${g} returning id`)).toEqual([])
+    await expect(olarak(A, gorev(A))).rejects.toThrow()
+    await expect(olarak(A, `update gorevler set tamamlandi = now() where id = ${g}`)).rejects.toThrow()
+  })
+  test('öğrenci başkasının görevini ve dönütünü göremez, işaretleyemez', async () => {
+    expect(await olarak(B, `select id from gorevler where ogrenci_id = '${A}'`)).toEqual([])
+    expect(await olarak(B, 'select id from donutler')).toEqual([])
+    expect(await olarak(B, `select gorev_isaretle(${g}, false) as t`)).toEqual([{ t: false }])
+    expect(await olarak(B, `select donut_okundu(${d}) as t`)).toEqual([{ t: false }])
+    expect(await olarak(KOC1, `select donut_okundu(${d}) as t`)).toEqual([{ t: false }])
+  })
+  test('öğrenci dönütü okur, okundu bilgisi koça görünür', async () => {
+    expect(await olarak(A, `select donut_okundu(${d}) as t`)).toEqual([{ t: true }])
+    expect((await olarak(KOC1, `select okundu from donutler where id = ${d}`))[0].okundu).not.toBeNull()
+  })
+  test('giriş yapmayan okuyamaz ve işlev çağıramaz', async () => {
+    for (const sql of ['select * from gorevler', 'select * from donutler', `select gorev_isaretle(${g}, true)`, `select donut_okundu(${d})`])
+      await expect(olarak(null, sql)).rejects.toThrow(/permission denied/)
   })
 })

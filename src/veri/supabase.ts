@@ -4,6 +4,8 @@ import type { Profil, VeriKaynagi } from './arayuz'
 
 const PROFIL = 'id, ad_soyad, kullanici_adi, rol, koc_id, aktif'
 
+const GOREV_YOK = 'Görev değiştirilemedi. Silinmiş olabilir ya da bu öğrencinin koçu değilsin.'
+
 export function supabaseKaynagi(): VeriKaynagi {
   const sb = createClient(SUPABASE_URL, SUPABASE_ANAHTARI)
 
@@ -11,7 +13,7 @@ export function supabaseKaynagi(): VeriKaynagi {
     if (r.error) {
       console.error(r.error)
       if (r.error.code === '23503') throw new Error('Bu bilgi başka bir kayıtta kullanılıyor ya da artık yok.')
-      if (r.error.code === '42501') throw new Error('Bu işlem için yetkin yok ya da tarih 7 günden eski.')
+      if (r.error.code === '42501') throw new Error('Bu işlem için yetkin yok. Çalışma kaydıysa tarihi 7 günden eski olabilir.')
       throw new Error('İşlem yapılamadı. Bağlantını kontrol edip tekrar dene.')
     }
     return r.data as T
@@ -31,8 +33,8 @@ export function supabaseKaynagi(): VeriKaynagi {
     throw new Error(ileti ?? 'Hesap işlemi yapılamadı.')
   }
   // Yetki kuralı satırı gizlerse veritabanı hata vermez, boş döner; sessizce başarılı sayma.
-  function degisti(satirlar: unknown[]) {
-    if (satirlar.length === 0) throw new Error('Kayıt değiştirilemedi. 7 günden eski kayıtlar kilitlidir.')
+  function degisti(satirlar: unknown[], ileti = 'Kayıt değiştirilemedi. 7 günden eski kayıtlar kilitlidir.') {
+    if (satirlar.length === 0) throw new Error(ileti)
   }
 
   return {
@@ -70,6 +72,27 @@ export function supabaseKaynagi(): VeriKaynagi {
       const { data } = await sb.auth.getSession()
       al(await sb.from('hedefler').upsert({ ...h, ogrenci_id: data.session?.user.id, guncelleme: new Date().toISOString() }))
     },
+    async gorevler(id, baslangic, bitis) {
+      return al(await sb.from('gorevler')
+        .select('id, ogrenci_id, tarih, ders_id, konu_id, baslik, hedef_soru, hedef_dk, aciklama, tamamlandi')
+        .eq('ogrenci_id', id).gte('tarih', baslangic).lte('tarih', bitis).order('tarih').order('id'))
+    },
+    async gorevEkle(ogrenciler, gorevler) {
+      const satirlar = ogrenciler.flatMap(ogrenci_id => gorevler.map(g => ({ ...g, ogrenci_id })))
+      if (satirlar.length) al(await sb.from('gorevler').insert(satirlar))
+    },
+    async gorevGuncelle(id, g) { degisti(al(await sb.from('gorevler').update(g).eq('id', id).select('id')), GOREV_YOK) },
+    async gorevSil(id) { degisti(al(await sb.from('gorevler').delete().eq('id', id).select('id')), GOREV_YOK) },
+    async gorevIsaretle(id, bitti) {
+      if (!al(await sb.rpc('gorev_isaretle', { gorev: id, bitti }))) throw new Error(GOREV_YOK)
+    },
+    async donutler(id) {
+      return al(await sb.from('donutler').select('id, ogrenci_id, yazan_id, metin, okundu, olusturma')
+        .eq('ogrenci_id', id).order('olusturma', { ascending: false }))
+    },
+    async donutYaz(ogrenci_id, metin) { al(await sb.from('donutler').insert({ ogrenci_id, metin: metin.trim() })) },
+    async donutSil(id) { degisti(al(await sb.from('donutler').delete().eq('id', id).select('id')), 'Dönüt silinemedi. Yalnız kendi yazdığını silebilirsin.') },
+    async donutOkundu(id) { al(await sb.rpc('donut_okundu', { donut: id })) },
     async ogrenciOzetleri() { return al(await sb.from('ogrenci_ozet').select('*').order('ad_soyad')) },
     async profiller() { return al(await sb.from('profiller').select(PROFIL).order('ad_soyad')) as Profil[] },
     async profilGuncelle(id, d) { degisti(al(await sb.from('profiller').update(d).eq('id', id).select('id'))) },

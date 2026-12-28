@@ -14,9 +14,18 @@ export interface Kayit extends YeniKayit { id: number; ogrenci_id: string }
 export interface OgrenciOzet {
   ogrenci_id: string; ad_soyad: string; koc_id: string | null
   hafta_soru: number; hafta_dk: number; hafta_gun: number; gunler: string[]; son_kayit: string | null
+  /** Son 7 günün görevleri ve bitenleri (ileri tarihli görev sayılmaz). */
+  hafta_gorev: number; hafta_gorev_biten: number
 }
 /** Boş bırakılan alan null'dur. puan: 100-500. */
 export interface Hedef { hayal: string | null; lise: string | null; puan: number | null; soz: string | null }
+export interface YeniGorev {
+  tarih: string; ders_id: number | null; konu_id: number | null; baslik: string
+  hedef_soru: number | null; hedef_dk: number | null; aciklama: string | null
+}
+/** tamamlandi: öğrencinin işaretlediği an ya da null. */
+export interface Gorev extends YeniGorev { id: number; ogrenci_id: string; tamamlandi: string | null }
+export interface Donut { id: number; ogrenci_id: string; yazan_id: string | null; metin: string; okundu: string | null; olusturma: string }
 export interface YeniHesap { ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; sifre: string }
 
 /** Hata olursa kullanıcıya gösterilebilecek Türkçe iletili Error fırlatır. */
@@ -37,6 +46,20 @@ export interface VeriKaynagi {
   /** Henüz yazılmadıysa null. */
   hedef(ogrenciId: string): Promise<Hedef | null>
   hedefKaydet(h: Hedef): Promise<void>
+  /** Tarih aralığı (iki uç dahil), tarihe sonra ekleniş sırasına göre. */
+  gorevler(ogrenciId: string, baslangic: string, bitis: string): Promise<Gorev[]>
+  /** Her görevi her öğrenciye ekler; biri olmazsa hiçbiri eklenmez. Yalnız koçu ya da yönetici. */
+  gorevEkle(ogrenciIdler: string[], gorevler: YeniGorev[]): Promise<void>
+  gorevGuncelle(id: number, g: YeniGorev): Promise<void>
+  gorevSil(id: number): Promise<void>
+  /** Yalnız görevin sahibi öğrenci. */
+  gorevIsaretle(id: number, bitti: boolean): Promise<void>
+  /** Yeniden eskiye. */
+  donutler(ogrenciId: string): Promise<Donut[]>
+  donutYaz(ogrenciId: string, metin: string): Promise<void>
+  /** Yalnız yazan. */
+  donutSil(id: number): Promise<void>
+  donutOkundu(id: number): Promise<void>
   ogrenciOzetleri(): Promise<OgrenciOzet[]>
   profiller(): Promise<Profil[]>
   profilGuncelle(id: string, d: Partial<Pick<Profil, 'ad_soyad' | 'koc_id' | 'aktif'>>): Promise<void>
