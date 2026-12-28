@@ -3,3 +3,4 @@ dist
 .env*
 yedek
 .DS_Store
+.vercel

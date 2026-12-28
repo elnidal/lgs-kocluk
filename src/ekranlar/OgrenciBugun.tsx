@@ -4,9 +4,17 @@ import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Kayit, Kaynak, Konu } from '../veri/arayuz'
+import type { Ders, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
-import { hataMetni, sureBicimle, tarihBasligi } from '../yardimcilar'
+import {
+  hataMetni,
+  lgsKalanGun,
+  motivasyonCumlesi,
+  puanBicimle,
+  sureBicimle,
+  tarihBasligi,
+  ustUsteGunSayisi,
+} from '../yardimcilar'
 
 export function OgrenciBugun() {
   const { veri, profil } = useOturum()
@@ -15,6 +23,8 @@ export function OgrenciBugun() {
   const [konular, setKonular] = useState<Konu[]>([])
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
+  const [hedef, setHedef] = useState<Hedef | null>(null)
+  const [hedefGoster, setHedefGoster] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
   const [silOnayId, setSilOnayId] = useState<number | null>(null)
@@ -23,28 +33,35 @@ export function OgrenciBugun() {
 
   const simdi = bugun()
   const haftaBaslangic = gunEkle(simdi, -6)
+  const otuzGunBaslangic = gunEkle(simdi, -29)
 
   const yukle = useCallback(async () => {
     if (!profil) return
     setYukleniyor(true)
     setHata(null)
     try {
-      const [d, k, ky, ka] = await Promise.all([
+      const [d, k, ky, ka, hedefSonuc] = await Promise.all([
         veri.dersler(),
         veri.konular(),
         veri.kaynaklar(profil.id),
-        veri.kayitlar(profil.id, haftaBaslangic),
+        veri.kayitlar(profil.id, otuzGunBaslangic),
+        veri.hedef(profil.id).then(
+          veriHedef => ({ ok: true as const, veri: veriHedef }),
+          () => ({ ok: false as const, veri: null }),
+        ),
       ])
       setDersler(d)
       setKonular(k)
       setKaynaklar(ky)
       setKayitlar(ka)
+      setHedef(hedefSonuc.veri)
+      setHedefGoster(hedefSonuc.ok)
     } catch (err) {
       setHata(hataMetni(err, 'Bugünkü kayıtların yüklenemedi.'))
     } finally {
       setYukleniyor(false)
     }
-  }, [veri, profil, haftaBaslangic])
+  }, [veri, profil, otuzGunBaslangic])
 
   useEffect(() => {
     void yukle()
@@ -71,10 +88,25 @@ export function OgrenciBugun() {
   const konuMap = new Map(konular.map(k => [k.id, k.ad]))
   const kaynakMap = new Map(kaynaklar.map(k => [k.id, k.ad]))
 
-  const aktifGunler = Array.from(new Set(kayitlar.map(k => k.tarih)))
+  const haftaKayitlari = kayitlar.filter(k => k.tarih >= haftaBaslangic && k.tarih <= simdi)
+  const aktifGunler = Array.from(new Set(haftaKayitlari.map(k => k.tarih)))
+  const haftaSoru = haftaKayitlari.reduce((t, k) => t + k.dogru + k.yanlis + k.bos, 0)
+  const ustUsteGun = ustUsteGunSayisi(new Set(kayitlar.map(k => k.tarih)), simdi)
+  const motivasyon = motivasyonCumlesi(ustUsteGun, haftaSoru, aktifGunler.includes(simdi))
+
   const bugunkuKayitlar = kayitlar.filter(k => k.tarih === simdi)
   const bugunSoru = bugunkuKayitlar.reduce((t, k) => t + k.dogru + k.yanlis + k.bos, 0)
   const bugunDk = bugunkuKayitlar.reduce((t, k) => t + k.sure_dk, 0)
+
+  const kalanGun = lgsKalanGun(simdi)
+  const hedefMetni =
+    hedef?.lise?.trim() ||
+    hedef?.hayal?.trim() ||
+    (hedef?.puan !== null && hedef?.puan !== undefined
+      ? `Hedef puanım: ${puanBicimle(hedef.puan)}`
+      : null) ||
+    hedef?.soz?.trim() ||
+    null
 
   return (
     <div className="sayfa-yigin">
@@ -84,6 +116,28 @@ export function OgrenciBugun() {
           <h1 className="sayfa-baslik">Bugün</h1>
         </div>
       </section>
+
+      <div className="hedef-serit-alani">
+        {hedefGoster && (
+          <Link to="/hedefim" className="hedef-serit">
+            <span
+              className={
+                hedefMetni
+                  ? 'hedef-serit__metin'
+                  : 'hedef-serit__metin hedef-serit__metin--bos'
+              }
+            >
+              {hedefMetni ?? 'Hedefini yaz'}
+            </span>
+            {kalanGun !== null && (
+              <span className="hedef-serit__sayac sayisal">
+                {kalanGun === 0 ? 'Bugün LGS' : `LGS'ye ${kalanGun} gün`}
+              </span>
+            )}
+          </Link>
+        )}
+        <p className="motivasyon-satiri">{motivasyon}</p>
+      </div>
 
       <section className="optik-kagit bolum-kutu" aria-label="Son 7 gün çalışma özeti">
         <div className="optik-bolum-ust">

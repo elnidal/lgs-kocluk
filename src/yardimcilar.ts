@@ -1,5 +1,6 @@
+import { LGS_TARIHI } from './ayar'
 import { bugun, gunEkle } from './tarih'
-import type { Ders, Rol } from './veri/arayuz'
+import type { Ders, Hedef, Rol } from './veri/arayuz'
 
 const GUN_HARFLERI = ['P', 'P', 'S', 'Ç', 'P', 'C', 'C'] as const
 const GUN_ADLARI = [
@@ -232,4 +233,90 @@ export function sonSecimKaydet(ogrenciId: string, secim: SonSecim): void {
   } catch {
     // Depolama kapalıysa sessizce geç.
   }
+}
+
+/** LGS'ye kalan gün sayısı (Türkiye günü). Sınav günü 0, sınav geçince null. */
+export function lgsKalanGun(referans = bugun()): number | null {
+  const fark = gunFarki(referans, LGS_TARIHI)
+  return fark < 0 ? null : fark
+}
+
+export function hedefBosMu(h: Hedef | null): boolean {
+  if (!h) return true
+  return (
+    !h.hayal?.trim() &&
+    !h.lise?.trim() &&
+    h.puan === null &&
+    !h.soz?.trim()
+  )
+}
+
+/** Hedef puanını Türkçe ondalık ayracıyla (virgül) biçimlendirir. */
+export function puanBicimle(puan: number): string {
+  const yuvarlak = Math.round(puan * 100) / 100
+  return Number.isInteger(yuvarlak)
+    ? String(yuvarlak)
+    : String(yuvarlak).replace('.', ',')
+}
+
+export type PuanSonucu =
+  | { gecerli: true; deger: number | null }
+  | { gecerli: false; hata: string }
+
+/** 100-500 arası, virgül ya da nokta ile en çok 2 ondalıklı puanı çözümler. */
+export function puanCozumle(ham: string): PuanSonucu {
+  const temiz = ham.trim()
+  if (temiz === '') return { gecerli: true, deger: null }
+  if (!/^\d+(?:[.,]\d+)?$/.test(temiz)) {
+    return {
+      gecerli: false,
+      hata: 'Hedef puanı 100 ile 500 arasında bir sayı olmalı (örnek: 465,5).',
+    }
+  }
+  if (/[.,]\d{3,}$/.test(temiz)) {
+    return {
+      gecerli: false,
+      hata: 'Hedef puanında en çok 2 ondalık basamak olabilir.',
+    }
+  }
+  const sayi = Number(temiz.replace(',', '.'))
+  if (!Number.isFinite(sayi) || sayi < 100 || sayi > 500) {
+    return {
+      gecerli: false,
+      hata: 'Hedef puanı 100 ile 500 arasında olmalı.',
+    }
+  }
+  return { gecerli: true, deger: Math.round(sayi * 100) / 100 }
+}
+
+/** Kesintisiz çalışılan gün sayısı. Bugün henüz kayıt yoksa dünden sayar; seri gün bitmeden bozulmaz. */
+export function ustUsteGunSayisi(
+  gunler: ReadonlySet<string>,
+  referans = bugun(),
+): number {
+  let sayi = 0
+  let tarih = gunler.has(referans) ? referans : gunEkle(referans, -1)
+  while (gunler.has(tarih)) {
+    sayi++
+    tarih = gunEkle(tarih, -1)
+  }
+  return sayi
+}
+
+/** Yalnız öğrencinin kendi verisinden üretilen tek, sıcak motivasyon cümlesi. */
+export function motivasyonCumlesi(ustUsteGun: number, haftaSoru: number, bugunCalisti: boolean): string {
+  if (ustUsteGun >= 2) {
+    return haftaSoru > 0
+      ? `${ustUsteGun} gündür üst üste çalışıyorsun, bu hafta ${haftaSoru} soru çözdün.`
+      : `${ustUsteGun} gündür üst üste çalışıyorsun, düzenin çok güzel.`
+  }
+  if (bugunCalisti) {
+    return haftaSoru > 0
+      ? `Bugün de çalıştın, bu hafta ${haftaSoru} soru oldu.`
+      : 'Bugün çalışmanı ekledin, güzel bir adım.'
+  }
+  if (haftaSoru > 0) {
+    return `Bu hafta ${haftaSoru} soru çözdün; bugün küçük bir adım yeter.`
+  }
+  return 'Bugün küçük bir adım yeter.'
 }

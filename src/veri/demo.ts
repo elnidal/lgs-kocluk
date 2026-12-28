@@ -1,6 +1,7 @@
 import { bugun, gunEkle } from '../tarih'
 import type {
   Ders,
+  Hedef,
   Kayit,
   Kaynak,
   Konu,
@@ -155,6 +156,51 @@ const KAYNAK_SABLONLARI: ReadonlyArray<{ ders_id: number | null; ad: string }> =
   { ders_id: null, ad: 'Örnek LGS Genel Deneme Fasikülü' },
 ]
 
+const ORNEK_HEDEFLER: readonly Hedef[] = [
+  {
+    hayal: 'Bilgisayar mühendisi olup kendi uygulamalarımı geliştirmek.',
+    lise: 'Örnek Fen Lisesi',
+    puan: 472.5,
+    soz: 'Her gün az da olsa masaya oturacağım, zorlandığım sorudan kaçmayacağım.',
+  },
+  {
+    hayal: 'İyi bir lisede yeni arkadaşlar edinip bilim projelerine katılmak.',
+    lise: 'Örnek Proje Anadolu Lisesi',
+    puan: 455,
+    soz: 'Yanlış çıkan soruları ertesi gün mutlaka tekrar çözeceğim.',
+  },
+  {
+    hayal: 'Mimarlık okuyup doğayla uyumlu yapılar tasarlamak.',
+    lise: 'Örnek Anadolu Lisesi',
+    puan: 438.25,
+    soz: 'Telefonu çalışma saatinde başka odada bırakacağım.',
+  },
+  {
+    hayal: 'Doktor olup insanlara faydalı olmak.',
+    lise: 'Örnek Fen Lisesi',
+    puan: 481,
+    soz: 'Eksik konularımı ertelemeden koçumla konuşacağım.',
+  },
+  {
+    hayal: 'Yabancı dilimi geliştirip dünyayı gezmek ve çevirmen olmak.',
+    lise: 'Örnek Sosyal Bilimler Lisesi',
+    puan: 428.5,
+    soz: 'Her gün en az bir paragraf testi çözeceğim.',
+  },
+  {
+    hayal: 'Robotik ve elektrik alanında kendi tasarımlarımı üretmek.',
+    lise: 'Örnek Mesleki ve Teknik Anadolu Lisesi',
+    puan: 412,
+    soz: 'Küçük adımlarla da olsa düzenimi bozmayacağım.',
+  },
+  {
+    hayal: 'Kendi hızımda ilerleyip sınav günü elimden gelenin en iyisini yapmak.',
+    lise: 'Örnek Anadolu Lisesi',
+    puan: null,
+    soz: 'Kendime güveneceğim ve dinlenmeyi de unutmayacağım.',
+  },
+]
+
 const VARSAYILAN_SIFRE = 'deneme123'
 const KULLANICI_ADI_DESENI = /^[a-z0-9._]{3,30}$/
 const TARIH_DESENI = /^\d{4}-\d{2}-\d{2}$/
@@ -233,6 +279,13 @@ export function demoKaynagi(): VeriKaynagi {
   const sifreler = new Map<string, string>(profilListesi.map(p => [p.id, VARSAYILAN_SIFRE]))
   const kaynakListesi: Kaynak[] = []
   const kayitListesi: Kayit[] = []
+  const hedefler = new Map<string, Hedef>()
+
+  // Öğrencilerin yarısında (13/26) uydurma hedef olsun: ogrenci1 dolu, ogrenci2 boş.
+  for (let i = 1; i <= 26; i += 2) {
+    const sablon = ORNEK_HEDEFLER[((i - 1) / 2) % ORNEK_HEDEFLER.length]
+    if (sablon) hedefler.set(`ogrenci-${i}`, { ...sablon })
+  }
 
   let sonrakiProfilNo = 1
   let sonrakiKaynakId = 1
@@ -505,6 +558,43 @@ export function demoKaynagi(): VeriKaynagi {
         throw new Error('Kayıt değiştirilemedi. 7 günden eski kayıtlar kilitlidir.')
       }
       kayitListesi.splice(indeks, 1)
+    },
+
+    async hedef(ogrenciId) {
+      const ben = aktifKullanici()
+      if (!personelMi(ben) && !(ben.rol === 'ogrenci' && ben.id === ogrenciId)) {
+        return null
+      }
+      const mevcut = hedefler.get(ogrenciId)
+      return mevcut ? { ...mevcut } : null
+    },
+
+    async hedefKaydet(h) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      if (h.hayal !== null && h.hayal.length > 300) {
+        throw new Error('Hayalin en çok 300 karakter olabilir.')
+      }
+      if (h.lise !== null && h.lise.length > 120) {
+        throw new Error('Lise adı en çok 120 karakter olabilir.')
+      }
+      if (h.soz !== null && h.soz.length > 200) {
+        throw new Error('Kendine sözün en çok 200 karakter olabilir.')
+      }
+      if (
+        h.puan !== null &&
+        (typeof h.puan !== 'number' || !Number.isFinite(h.puan) || h.puan < 100 || h.puan > 500)
+      ) {
+        throw new Error('Hedef puanı 100 ile 500 arasında olmalı.')
+      }
+      hedefler.set(ben.id, {
+        hayal: h.hayal,
+        lise: h.lise,
+        puan: h.puan === null ? null : Math.round(h.puan * 100) / 100,
+        soz: h.soz,
+      })
     },
 
     async ogrenciOzetleri() {

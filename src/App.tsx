@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CalismaFormu } from './ekranlar/CalismaFormu'
 import { Giris } from './ekranlar/Giris'
+import { Hedefim } from './ekranlar/Hedefim'
 import { Hesabim } from './ekranlar/Hesabim'
 import { OgrenciBugun } from './ekranlar/OgrenciBugun'
 import { OgrenciDetay } from './ekranlar/OgrenciDetay'
@@ -62,6 +63,14 @@ function UygulamaYollari() {
           element={
             <RolKapisi roller={['ogrenci']}>
               <OgrenciBugun />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/hedefim"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <Hedefim />
             </RolKapisi>
           }
         />

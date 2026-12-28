@@ -211,7 +211,7 @@ textarea {
   flex: 1;
 }
 
-/* Mobil alt menü (3 sekme) */
+/* Mobil alt menü (3-4 sekme) */
 .alt-menu {
   position: fixed;
   left: 0;
@@ -221,22 +221,25 @@ textarea {
   background-color: var(--kagit);
   border-top: 2px solid var(--gul);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .alt-menu__oge {
   min-height: 56px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 6px 4px;
+  padding: 6px 2px;
   color: var(--ikincil);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
+  white-space: nowrap;
 }
 
 .alt-menu__oge:hover {
@@ -1275,6 +1278,173 @@ textarea {
   margin-bottom: 12px;
 }
 
+.sayfa-yigin > .bilgi-kutusu {
+  margin-bottom: 0;
+}
+
+/* Bugün: tek satırlık hedef şeridi ve motivasyon cümlesi */
+.hedef-serit-alani {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hedef-serit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background-color: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-left: 3px solid var(--gul);
+  border-radius: 6px;
+  color: var(--kursun);
+  text-decoration: none;
+}
+
+.hedef-serit:hover {
+  border-color: var(--gul);
+  background-color: var(--zemin);
+  text-decoration: none;
+}
+
+.hedef-serit__metin {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kursun);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hedef-serit__metin--bos {
+  color: var(--gul);
+}
+
+.hedef-serit__sayac {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gul);
+  background-color: var(--acik-gul);
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.motivasyon-satiri {
+  font-size: 14px;
+  color: var(--ikincil);
+  padding: 0 2px;
+}
+
+/* Hedefim sayfası ve koç görünümü */
+.lgs-sayac {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-left: 4px solid var(--gul);
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.lgs-sayac__etiket {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ikincil);
+}
+
+.lgs-sayac__deger {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gul);
+  white-space: nowrap;
+}
+
+.hedef-kart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hedef-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hedef-etiket {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ikincil);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hedef-hayal {
+  font-size: 21px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--kursun);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.hedef-hayal--kucuk {
+  font-size: 17px;
+}
+
+.hedef-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.hedef-deger {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--kursun);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.hedef-deger--puan {
+  font-size: 20px;
+}
+
+.hedef-soz {
+  background-color: var(--zemin);
+  border-left: 3px solid var(--gul);
+  border-radius: 0 6px 6px 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--kursun);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.hedef-gizlilik-notu {
+  font-size: 13px;
+  color: var(--ikincil);
+  background-color: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.form-islem-satiri {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .metin-hata {
   font-size: 14px;
   font-weight: 600;
@@ -1370,6 +1540,10 @@ textarea {
 
   .ozet-serit--dort {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .hedef-meta--iki {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ogrenci-satiri {

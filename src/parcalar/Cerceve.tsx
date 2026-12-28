@@ -41,6 +41,11 @@ export function Cerceve({ children }: { children: ReactNode }) {
             aktifMi: p => p === '/bugun' || p === '/ekle' || p.startsWith('/duzenle/'),
           },
           {
+            yol: '/hedefim',
+            etiket: 'Hedefim',
+            aktifMi: p => p === '/hedefim',
+          },
+          {
             yol: '/gecmis',
             etiket: 'Geçmiş',
             aktifMi: p => p === '/gecmis',

@@ -4,11 +4,13 @@ import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
+import type { Ders, Hedef, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   hataMetni,
+  hedefBosMu,
   kisaDersAdi,
+  puanBicimle,
   sureBicimle,
   tarihBasligi,
   uyariDurumu,
@@ -25,6 +27,8 @@ export function OgrenciDetay() {
   const [konular, setKonular] = useState<Konu[]>([])
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
+  const [hedef, setHedef] = useState<Hedef | null>(null)
+  const [hedefHatasi, setHedefHatasi] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -40,13 +44,17 @@ export function OgrenciDetay() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [profiller, ozetler, d, k, ky, ka] = await Promise.all([
+      const [profiller, ozetler, d, k, ky, ka, hedefSonuc] = await Promise.all([
         veri.profiller(),
         veri.ogrenciOzetleri(),
         veri.dersler(),
         veri.konular(),
         veri.kaynaklar(id),
         veri.kayitlar(id, baslangic),
+        veri.hedef(id).then(
+          veriHedef => ({ ok: true as const, veri: veriHedef }),
+          () => ({ ok: false as const, veri: null }),
+        ),
       ])
       const bulunan = profiller.find(p => p.id === id && p.rol === 'ogrenci') ?? null
       setOgrenci(bulunan)
@@ -61,6 +69,8 @@ export function OgrenciDetay() {
       setKonular(k)
       setKaynaklar(ky)
       setKayitlar(ka)
+      setHedef(hedefSonuc.veri)
+      setHedefHatasi(!hedefSonuc.ok)
     } catch (err) {
       setHata(hataMetni(err, 'Öğrenci bilgileri yüklenemedi.'))
     } finally {
@@ -174,6 +184,58 @@ export function OgrenciDetay() {
             <span className="ozet-kutu__etiket">Doğruluk</span>
           </div>
         </div>
+      </section>
+
+      <section className="optik-kagit bolum-kutu hedef-kart" aria-labelledby="ogrenci-hedef-baslik">
+        <h2 id="ogrenci-hedef-baslik" className="bolum-baslik">
+          Hedefi
+        </h2>
+        {hedefHatasi ? (
+          <p className="ikincil-yazi">Hedef bilgisi yüklenemedi.</p>
+        ) : hedefBosMu(hedef) ? (
+          <p className="ikincil-yazi">Henüz hedef yazmamış.</p>
+        ) : (
+          <>
+            {hedef?.hayal?.trim() && (
+              <div className="hedef-blok">
+                <span className="hedef-etiket">Hayali</span>
+                <p className="hedef-hayal hedef-hayal--kucuk">{hedef.hayal}</p>
+              </div>
+            )}
+            {(hedef?.lise?.trim() || (hedef?.puan !== null && hedef?.puan !== undefined)) && (
+              <div
+                className={
+                  Boolean(hedef?.lise?.trim()) &&
+                  hedef?.puan !== null &&
+                  hedef?.puan !== undefined
+                    ? 'hedef-meta hedef-meta--iki'
+                    : 'hedef-meta'
+                }
+              >
+                {hedef?.lise?.trim() && (
+                  <div className="ozet-kutu">
+                    <span className="ozet-kutu__etiket">İstediği lise</span>
+                    <span className="hedef-deger">{hedef.lise}</span>
+                  </div>
+                )}
+                {hedef?.puan !== null && hedef?.puan !== undefined && (
+                  <div className="ozet-kutu">
+                    <span className="ozet-kutu__etiket">Hedef puanı</span>
+                    <span className="hedef-deger hedef-deger--puan sayisal">
+                      {puanBicimle(hedef.puan)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+            {hedef?.soz?.trim() && (
+              <div className="hedef-blok">
+                <span className="hedef-etiket">Kendine sözü</span>
+                <p className="hedef-soz">{hedef.soz}</p>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       <section className="optik-kagit bolum-kutu" aria-labelledby="ders-tablo-baslik">
