@@ -1,6 +1,9 @@
 import { bugun, gunEkle } from '../tarih'
+import { haftaPazartesi } from '../yardimcilar'
 import type {
   Ders,
+  Donut,
+  Gorev,
   Hedef,
   Kayit,
   Kaynak,
@@ -9,6 +12,7 @@ import type {
   Profil,
   Rol,
   VeriKaynagi,
+  YeniGorev,
   YeniHesap,
   YeniKayit,
 } from './arayuz'
@@ -205,6 +209,54 @@ const VARSAYILAN_SIFRE = 'deneme123'
 const KULLANICI_ADI_DESENI = /^[a-z0-9._]{3,30}$/
 const TARIH_DESENI = /^\d{4}-\d{2}-\d{2}$/
 const GECERLI_ROLLER: readonly Rol[] = ['ogrenci', 'ogretmen', 'yonetici']
+const GOREV_YOK = 'Görev değiştirilemedi. Silinmiş olabilir ya da bu öğrencinin koçu değilsin.'
+
+const GENEL_GOREV_SABLONLARI: ReadonlyArray<{
+  baslik: string
+  hedef_soru: number | null
+  hedef_dk: number | null
+  aciklama: string | null
+}> = [
+  {
+    baslik: 'Yanlış defterini gözden geçir',
+    hedef_soru: null,
+    hedef_dk: 25,
+    aciklama: 'Son bir haftadaki yanlış soruları tekrar çözmeden geçme.',
+  },
+  {
+    baslik: 'Süre tutarak deneme çözümü',
+    hedef_soru: 90,
+    hedef_dk: 155,
+    aciklama: 'Sınav saatine yakın bir saatte kesintisiz uygula.',
+  },
+  {
+    baslik: 'Günlük paragraf rutini',
+    hedef_soru: 25,
+    hedef_dk: 30,
+    aciklama: null,
+  },
+  {
+    baslik: 'Haftalık konu tekrar notlarını oku',
+    hedef_soru: null,
+    hedef_dk: 20,
+    aciklama: 'Eksik hissettiğin başlıkları kenara not al.',
+  },
+]
+
+const ORNEK_GOREV_ACIKLAMALARI: readonly (string | null)[] = [
+  null,
+  null,
+  'Süre tutarak çöz, yanlışları işaretle.',
+  'Önce kısa özet oku, ardından soruları çöz.',
+  'Takıldığın soruları bir sonraki görüşmede birlikte bakalım.',
+]
+
+const ORNEK_DONUTLER: readonly string[] = [
+  'Bu hafta düzenli çalışma ritmini koruman çok güzel. Matematikte yanlış çıkan soruları ertesi gün tekrar etmeyi sürdürelim.',
+  'Paragraf hızında belirgin bir artış var. Fen Bilimleri tekrarını hafta sonuna bırakmadan parçalara bölebilirsin.',
+  'Birkaç gündür tempon biraz düşmüş olabilir, hiç sorun değil. Bugün kısa bir testle yeniden başlayalım.',
+  'Geçen haftaki programın büyük bölümünü tamamlamışsın, emeğine sağlık. Bu hafta yeni nesil sorulara biraz daha yer açtım.',
+]
 
 type OgrenciDuzeni = 'duzenli' | 'orta' | 'sari' | 'kirmizi' | 'kayitsiz'
 
@@ -280,6 +332,8 @@ export function demoKaynagi(): VeriKaynagi {
   const kaynakListesi: Kaynak[] = []
   const kayitListesi: Kayit[] = []
   const hedefler = new Map<string, Hedef>()
+  const gorevListesi: Gorev[] = []
+  const donutListesi: Donut[] = []
 
   // Öğrencilerin yarısında (13/26) uydurma hedef olsun: ogrenci1 dolu, ogrenci2 boş.
   for (let i = 1; i <= 26; i += 2) {
@@ -290,6 +344,8 @@ export function demoKaynagi(): VeriKaynagi {
   let sonrakiProfilNo = 1
   let sonrakiKaynakId = 1
   let sonrakiKayitId = 1
+  let sonrakiGorevId = 1
+  let sonrakiDonutId = 1
 
   for (let i = 1; i <= 26; i++) {
     const ogrenciId = `ogrenci-${i}`
@@ -381,6 +437,217 @@ export function demoKaynagi(): VeriKaynagi {
     }
   }
 
+  // Uydurma görevler: öğrencilerin çoğuna (1..24) bu hafta ve geçen hafta 5-8 görev.
+  const buHaftaBasi = haftaPazartesi(simdi)
+  const gecenHaftaBasi = gunEkle(buHaftaBasi, -7)
+
+  function rastgeleGorevOlustur(
+    ogrenciId: string,
+    tarih: string,
+    bittiOlasiligi: number,
+    zorlaDurum?: boolean,
+  ): Gorev {
+    const genelMi = rng() < 0.18
+    let ders_id: number | null = null
+    let konu_id: number | null = null
+    let baslik: string
+    let hedef_soru: number | null
+    let hedef_dk: number | null
+    let aciklama: string | null
+
+    if (genelMi) {
+      const sablon = GENEL_GOREV_SABLONLARI[tamSayi(0, GENEL_GOREV_SABLONLARI.length - 1)]!
+      baslik = sablon.baslik
+      hedef_soru = sablon.hedef_soru
+      hedef_dk = sablon.hedef_dk
+      aciklama = sablon.aciklama
+    } else {
+      const dersHavuzu = [1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
+      ders_id = dersHavuzu[tamSayi(0, dersHavuzu.length - 1)] ?? 2
+      const dersKonulari = KONU_BY_DERS.get(ders_id) ?? []
+      const konu = dersKonulari[tamSayi(0, dersKonulari.length - 1)]
+      const konuSecili = konu !== undefined && rng() < 0.82
+      konu_id = konuSecili ? konu.id : null
+      baslik = konuSecili
+        ? `${konu.ad} soru çözümü`
+        : `${DERSLER.find(d => d.id === ders_id)?.ad ?? 'Ders'} konu tekrarı`
+      const soruSecenekleri = [20, 25, 30, 40, 50]
+      const dkSecenekleri = [25, 30, 40, 45, 60]
+      hedef_soru = rng() < 0.8 ? (soruSecenekleri[tamSayi(0, soruSecenekleri.length - 1)] ?? 30) : null
+      hedef_dk = rng() < 0.65 ? (dkSecenekleri[tamSayi(0, dkSecenekleri.length - 1)] ?? 30) : null
+      aciklama = ORNEK_GOREV_ACIKLAMALARI[tamSayi(0, ORNEK_GOREV_ACIKLAMALARI.length - 1)] ?? null
+    }
+
+    const tamamlandiMi =
+      zorlaDurum !== undefined
+        ? zorlaDurum
+        : tarih <= simdi && rng() < bittiOlasiligi
+
+    return {
+      id: sonrakiGorevId++,
+      ogrenci_id: ogrenciId,
+      tarih,
+      ders_id,
+      konu_id,
+      baslik,
+      hedef_soru,
+      hedef_dk,
+      aciklama,
+      tamamlandi: tamamlandiMi ? `${tarih}T17:30:00.000Z` : null,
+    }
+  }
+
+  for (let i = 1; i <= 24; i++) {
+    const ogrenciId = `ogrenci-${i}`
+    const duzen = ogrenciDuzeni(i)
+    const bittiOlasiligi =
+      duzen === 'duzenli' ? 0.78
+        : duzen === 'orta' ? 0.55
+          : duzen === 'sari' ? 0.35
+            : 0.2
+
+    if (i === 1) {
+      // ogrenci1: bugün 3 görev (1 bitmiş, 2 bekliyor), dün ve 3 gün önce 1'er bekleyen görev.
+      gorevListesi.push(
+        {
+          id: sonrakiGorevId++,
+          ogrenci_id: ogrenciId,
+          tarih: simdi,
+          ders_id: 2,
+          konu_id: 202,
+          baslik: 'Üslü İfadeler yeni nesil test',
+          hedef_soru: 30,
+          hedef_dk: 40,
+          aciklama: 'Zorlandığın soruları işaretle, birlikte bakalım.',
+          tamamlandi: `${simdi}T13:15:00.000Z`,
+        },
+        {
+          id: sonrakiGorevId++,
+          ogrenci_id: ogrenciId,
+          tarih: simdi,
+          ders_id: 1,
+          konu_id: 103,
+          baslik: 'Paragrafta Konu ve Ana Düşünce',
+          hedef_soru: 25,
+          hedef_dk: 30,
+          aciklama: 'Süre tutarak tek oturuşta çöz.',
+          tamamlandi: null,
+        },
+        {
+          id: sonrakiGorevId++,
+          ogrenci_id: ogrenciId,
+          tarih: simdi,
+          ders_id: 3,
+          konu_id: 303,
+          baslik: 'DNA ve Genetik Kod tekrar',
+          hedef_soru: 20,
+          hedef_dk: 25,
+          aciklama: null,
+          tamamlandi: null,
+        },
+      )
+
+      const dun = gunEkle(simdi, -1)
+      const ucGunOnce = gunEkle(simdi, -3)
+      gorevListesi.push(
+        {
+          id: sonrakiGorevId++,
+          ogrenci_id: ogrenciId,
+          tarih: dun,
+          ders_id: 4,
+          konu_id: 405,
+          baslik: 'Mondros ve Kuvâ-yı Millîye soruları',
+          hedef_soru: 20,
+          hedef_dk: 25,
+          aciklama: 'Kronoloji notlarına kısaca göz at.',
+          tamamlandi: null,
+        },
+        {
+          id: sonrakiGorevId++,
+          ogrenci_id: ogrenciId,
+          tarih: ucGunOnce,
+          ders_id: 6,
+          konu_id: 602,
+          baslik: 'Teen Life kelime ve okuma',
+          hedef_soru: 15,
+          hedef_dk: 20,
+          aciklama: null,
+          tamamlandi: null,
+        },
+      )
+
+      // Bu hafta toplam ~7 görev, geçen hafta toplam ~6 görev olacak şekilde doldur.
+      for (const offset of [1, 2, 4, 5]) {
+        const t = gunEkle(buHaftaBasi, offset)
+        if (t !== simdi && t !== dun && t !== ucGunOnce) {
+          gorevListesi.push(rastgeleGorevOlustur(ogrenciId, t, 0.8))
+        }
+      }
+      for (const offset of [0, 1, 2, 4, 5, 6]) {
+        const t = gunEkle(gecenHaftaBasi, offset)
+        if (t !== dun && t !== ucGunOnce) {
+          gorevListesi.push(rastgeleGorevOlustur(ogrenciId, t, 0.85))
+        }
+      }
+      continue
+    }
+
+    for (const haftaBasi of [gecenHaftaBasi, buHaftaBasi]) {
+      const adet = tamSayi(5, 8)
+      for (let g = 0; g < adet; g++) {
+        const gunOffset = g < 7 ? g : tamSayi(0, 6)
+        const tarih = gunEkle(haftaBasi, gunOffset)
+        gorevListesi.push(rastgeleGorevOlustur(ogrenciId, tarih, bittiOlasiligi))
+      }
+    }
+  }
+
+  // Uydurma dönütler: ogrenci1'de 1 okunmamış + 2 okunmuş, başka öğrencilerde birkaç dönüt.
+  donutListesi.push(
+    {
+      id: sonrakiDonutId++,
+      ogrenci_id: 'ogrenci-1',
+      yazan_id: 'ogretmen-1',
+      metin:
+        'Bu hafta matematik düzenin çok iyi gidiyor. Bugünkü üslü ifadeler testinde takıldığın soruları işaretleyip getirirsen birlikte inceleyelim.',
+      okundu: null,
+      olusturma: `${simdi}T08:15:00.000Z`,
+    },
+    {
+      id: sonrakiDonutId++,
+      ogrenci_id: 'ogrenci-1',
+      yazan_id: 'ogretmen-1',
+      metin:
+        'Paragraf alışkanlığını her güne yayman harika olmuş. Fen Bilimleri tekrarlarını da kısa parçalara bölersek hafta sonu daha rahat geçer.',
+      okundu: `${gunEkle(simdi, -4)}T16:40:00.000Z`,
+      olusturma: `${gunEkle(simdi, -5)}T11:20:00.000Z`,
+    },
+    {
+      id: sonrakiDonutId++,
+      ogrenci_id: 'ogrenci-1',
+      yazan_id: 'yonetici-1',
+      metin: 'Düzenli kayıt girerek haftanı takip etmen çok değerli, aynı istikrarla devam.',
+      okundu: `${gunEkle(simdi, -8)}T18:05:00.000Z`,
+      olusturma: `${gunEkle(simdi, -9)}T09:30:00.000Z`,
+    },
+  )
+
+  for (const [idx, ogrenciNo] of [2, 3, 4, 5, 6, 9].entries()) {
+    const ogrenciId = `ogrenci-${ogrenciNo}`
+    const kocId = kocIdBelirle(ogrenciNo)
+    const metin = ORNEK_DONUTLER[idx % ORNEK_DONUTLER.length] ?? ORNEK_DONUTLER[0]!
+    const okunmusMu = idx % 2 === 1
+    const olusturmaGunu = gunEkle(simdi, -(idx + 1))
+    donutListesi.push({
+      id: sonrakiDonutId++,
+      ogrenci_id: ogrenciId,
+      yazan_id: kocId,
+      metin,
+      okundu: okunmusMu ? `${gunEkle(olusturmaGunu, 1)}T15:10:00.000Z` : null,
+      olusturma: `${olusturmaGunu}T10:00:00.000Z`,
+    })
+  }
+
   let aktifId: string | null = null
 
   function aktifKullanici(): Profil {
@@ -391,6 +658,55 @@ export function demoKaynagi(): VeriKaynagi {
       throw new Error('Bu hesap kullanıma kapalı. Yöneticiye başvur.')
     }
     return p
+  }
+
+  function kocuMu(ben: Profil, ogrenciId: string): boolean {
+    const hedef = profilListesi.find(p => p.id === ogrenciId && p.rol === 'ogrenci')
+    if (!hedef) return false
+    return ben.rol === 'yonetici' || (ben.rol === 'ogretmen' && hedef.koc_id === ben.id)
+  }
+
+  function gecerliTarihMi(tarih: string): boolean {
+    if (!TARIH_DESENI.test(tarih)) return false
+    const d = new Date(`${tarih}T00:00:00Z`)
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === tarih
+  }
+
+  function gorevDogrula(g: YeniGorev): void {
+    if (!gecerliTarihMi(g.tarih)) {
+      throw new Error('Geçerli bir tarih seç.')
+    }
+    const temizBaslik = typeof g.baslik === 'string' ? g.baslik.trim() : ''
+    if (temizBaslik.length < 2 || temizBaslik.length > 150) {
+      throw new Error('Görev başlığı 2 ile 150 karakter arasında olmalı.')
+    }
+    if (g.ders_id !== null && !DERSLER.some(d => d.id === g.ders_id)) {
+      throw new Error('Seçilen ders geçersiz.')
+    }
+    if (g.konu_id !== null) {
+      if (g.ders_id === null) {
+        throw new Error('Konu seçmek için önce ders seçmelisin.')
+      }
+      const konu = KONU_BY_ID.get(g.konu_id)
+      if (!konu || konu.ders_id !== g.ders_id) {
+        throw new Error('Seçilen konu bu derse ait değil.')
+      }
+    }
+    if (
+      g.hedef_soru !== null &&
+      (!Number.isInteger(g.hedef_soru) || g.hedef_soru < 1 || g.hedef_soru > 1000)
+    ) {
+      throw new Error('Hedef soru sayısı 1 ile 1000 arasında olmalı.')
+    }
+    if (
+      g.hedef_dk !== null &&
+      (!Number.isInteger(g.hedef_dk) || g.hedef_dk < 1 || g.hedef_dk > 720)
+    ) {
+      throw new Error('Hedef süre 1 ile 720 dakika arasında olmalı.')
+    }
+    if (g.aciklama !== null && g.aciklama.length > 500) {
+      throw new Error('Açıklama en çok 500 karakter olabilir.')
+    }
   }
 
   function tarihAraligindaMi(tarih: string): boolean {
@@ -597,9 +913,138 @@ export function demoKaynagi(): VeriKaynagi {
       })
     },
 
+    async gorevler(ogrenciId, baslangic, bitis) {
+      const ben = aktifKullanici()
+      if (!personelMi(ben) && !(ben.rol === 'ogrenci' && ben.id === ogrenciId)) {
+        return []
+      }
+      return gorevListesi
+        .filter(g => g.ogrenci_id === ogrenciId && g.tarih >= baslangic && g.tarih <= bitis)
+        .sort((a, b) => a.tarih.localeCompare(b.tarih) || a.id - b.id)
+        .map(g => ({ ...g }))
+    },
+
+    async gorevEkle(ogrenciIdler, yeniGorevler) {
+      const ben = aktifKullanici()
+      if (ogrenciIdler.length === 0 || yeniGorevler.length === 0) return
+
+      for (const ogrenciId of ogrenciIdler) {
+        if (!kocuMu(ben, ogrenciId)) {
+          throw new Error('Bu işlem için yetkin yok. Yalnız kendi öğrencine görev ekleyebilirsin.')
+        }
+      }
+      for (const g of yeniGorevler) {
+        gorevDogrula(g)
+      }
+
+      const eklenecekler: Gorev[] = []
+      for (const ogrenciId of ogrenciIdler) {
+        for (const g of yeniGorevler) {
+          eklenecekler.push({
+            id: sonrakiGorevId++,
+            ogrenci_id: ogrenciId,
+            tarih: g.tarih,
+            ders_id: g.ders_id,
+            konu_id: g.konu_id,
+            baslik: g.baslik.trim(),
+            hedef_soru: g.hedef_soru,
+            hedef_dk: g.hedef_dk,
+            aciklama: g.aciklama,
+            tamamlandi: null,
+          })
+        }
+      }
+      gorevListesi.push(...eklenecekler)
+    },
+
+    async gorevGuncelle(id, g) {
+      const ben = aktifKullanici()
+      const mevcut = gorevListesi.find(x => x.id === id)
+      if (!mevcut || !kocuMu(ben, mevcut.ogrenci_id)) {
+        throw new Error(GOREV_YOK)
+      }
+      gorevDogrula(g)
+      mevcut.tarih = g.tarih
+      mevcut.ders_id = g.ders_id
+      mevcut.konu_id = g.konu_id
+      mevcut.baslik = g.baslik.trim()
+      mevcut.hedef_soru = g.hedef_soru
+      mevcut.hedef_dk = g.hedef_dk
+      mevcut.aciklama = g.aciklama
+    },
+
+    async gorevSil(id) {
+      const ben = aktifKullanici()
+      const indeks = gorevListesi.findIndex(x => x.id === id)
+      const mevcut = indeks >= 0 ? gorevListesi[indeks] : undefined
+      if (!mevcut || !kocuMu(ben, mevcut.ogrenci_id)) {
+        throw new Error(GOREV_YOK)
+      }
+      gorevListesi.splice(indeks, 1)
+    },
+
+    async gorevIsaretle(id, bitti) {
+      const ben = aktifKullanici()
+      const mevcut = gorevListesi.find(x => x.id === id)
+      if (ben.rol !== 'ogrenci' || !mevcut || mevcut.ogrenci_id !== ben.id) {
+        throw new Error(GOREV_YOK)
+      }
+      mevcut.tamamlandi = bitti ? (mevcut.tamamlandi ?? new Date().toISOString()) : null
+    },
+
+    async donutler(ogrenciId) {
+      const ben = aktifKullanici()
+      if (!personelMi(ben) && !(ben.rol === 'ogrenci' && ben.id === ogrenciId)) {
+        return []
+      }
+      return donutListesi
+        .filter(d => d.ogrenci_id === ogrenciId)
+        .sort((a, b) => b.olusturma.localeCompare(a.olusturma) || b.id - a.id)
+        .map(d => ({ ...d }))
+    },
+
+    async donutYaz(ogrenciId, metin) {
+      const ben = aktifKullanici()
+      if (!kocuMu(ben, ogrenciId)) {
+        throw new Error('Bu işlem için yetkin yok. Yalnız kendi öğrencine not yazabilirsin.')
+      }
+      const temiz = typeof metin === 'string' ? metin.trim() : ''
+      if (temiz.length < 2 || temiz.length > 2000) {
+        throw new Error('Not 2 ile 2000 karakter arasında olmalı.')
+      }
+      donutListesi.push({
+        id: sonrakiDonutId++,
+        ogrenci_id: ogrenciId,
+        yazan_id: ben.id,
+        metin: temiz,
+        okundu: null,
+        olusturma: new Date().toISOString(),
+      })
+    },
+
+    async donutSil(id) {
+      const ben = aktifKullanici()
+      const indeks = donutListesi.findIndex(x => x.id === id)
+      const mevcut = indeks >= 0 ? donutListesi[indeks] : undefined
+      if (!mevcut || mevcut.yazan_id !== ben.id || !kocuMu(ben, mevcut.ogrenci_id)) {
+        throw new Error('Dönüt silinemedi. Yalnız kendi yazdığını silebilirsin.')
+      }
+      donutListesi.splice(indeks, 1)
+    },
+
+    async donutOkundu(id) {
+      const ben = aktifKullanici()
+      const mevcut = donutListesi.find(x => x.id === id)
+      if (ben.rol !== 'ogrenci' || !mevcut || mevcut.ogrenci_id !== ben.id) {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      mevcut.okundu = mevcut.okundu ?? new Date().toISOString()
+    },
+
     async ogrenciOzetleri() {
       const ben = aktifKullanici()
-      const sinir = gunEkle(bugun(), -7)
+      const suAn = bugun()
+      const sinir = gunEkle(suAn, -7)
       const gorunenOgrenciler = profilListesi.filter(
         p => p.rol === 'ogrenci' && p.aktif && (personelMi(ben) || p.id === ben.id),
       )
@@ -620,6 +1065,15 @@ export function demoKaynagi(): VeriKaynagi {
           }
         }
 
+        let hafta_gorev = 0
+        let hafta_gorev_biten = 0
+        for (const g of gorevListesi) {
+          if (g.ogrenci_id === p.id && g.tarih > sinir && g.tarih <= suAn) {
+            hafta_gorev++
+            if (g.tamamlandi !== null) hafta_gorev_biten++
+          }
+        }
+
         const gunler = Array.from(gunSeti).sort()
         return {
           ogrenci_id: p.id,
@@ -630,6 +1084,8 @@ export function demoKaynagi(): VeriKaynagi {
           hafta_gun: gunler.length,
           gunler,
           son_kayit,
+          hafta_gorev,
+          hafta_gorev_biten,
         }
       })
 

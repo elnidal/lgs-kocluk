@@ -3,6 +3,7 @@ import { bugun, gunEkle } from './tarih'
 import type { Ders, Hedef, Rol } from './veri/arayuz'
 
 const GUN_HARFLERI = ['P', 'P', 'S', 'Ç', 'P', 'C', 'C'] as const
+const GUN_KISA = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'] as const
 const GUN_ADLARI = [
   'Pazar',
   'Pazartesi',
@@ -319,4 +320,91 @@ export function motivasyonCumlesi(ustUsteGun: number, haftaSoru: number, bugunCa
     return `Bu hafta ${haftaSoru} soru çözdün; bugün küçük bir adım yeter.`
   }
   return 'Bugün küçük bir adım yeter.'
+}
+
+export interface HaftaGunu {
+  tarih: string
+  gunAdi: string
+  kisaAd: string
+  gunAy: string
+  bugunMu: boolean
+}
+
+/** Verilen tarihin içinde bulunduğu haftanın pazartesi gününü ('YYYY-AA-GG') döndürür. */
+export function haftaPazartesi(tarih = bugun()): string {
+  const d = new Date(`${tarih}T00:00:00Z`)
+  const pazartesidenFark = (d.getUTCDay() + 6) % 7
+  return gunEkle(tarih, -pazartesidenFark)
+}
+
+/** Pazartesi tarihinden başlayarak haftanın 7 gününü (Pazartesi–Pazar) döndürür. */
+export function haftaGunleri(pazartesi: string, referans = bugun()): HaftaGunu[] {
+  const sonuc: HaftaGunu[] = []
+  for (let i = 0; i < 7; i++) {
+    const tarih = gunEkle(pazartesi, i)
+    const d = new Date(`${tarih}T00:00:00Z`)
+    const gunIdx = d.getUTCDay()
+    const ayIdx = d.getUTCMonth()
+    const gunSayi = d.getUTCDate()
+    sonuc.push({
+      tarih,
+      gunAdi: GUN_ADLARI[gunIdx] ?? '',
+      kisaAd: GUN_KISA[gunIdx] ?? '',
+      gunAy: `${gunSayi} ${AY_ADLARI[ayIdx] ?? ''}`,
+      bugunMu: tarih === referans,
+    })
+  }
+  return sonuc
+}
+
+/** Hafta aralığını kısa ve okunur biçimde döndürür (ör. '28 Ara – 3 Oca 2027'). */
+export function haftaAraligiMetni(pazartesi: string): string {
+  const pazar = gunEkle(pazartesi, 6)
+  const d1 = new Date(`${pazartesi}T00:00:00Z`)
+  const d2 = new Date(`${pazar}T00:00:00Z`)
+  const g1 = d1.getUTCDate()
+  const g2 = d2.getUTCDate()
+  const m1 = d1.getUTCMonth()
+  const m2 = d2.getUTCMonth()
+  const y1 = d1.getUTCFullYear()
+  const y2 = d2.getUTCFullYear()
+
+  if (y1 === y2 && m1 === m2) {
+    return `${g1}–${g2} ${AY_ADLARI[m1] ?? ''} ${y1}`
+  }
+  return `${g1} ${AY_KISA[m1] ?? ''} – ${g2} ${AY_KISA[m2] ?? ''} ${y2}`
+}
+
+/** Gösterilen haftanın görece etiketini döndürür ('Bu hafta', 'Geçen hafta', 'Gelecek hafta' veya null). */
+export function haftaEtiketi(pazartesi: string, referans = bugun()): string | null {
+  const buHafta = haftaPazartesi(referans)
+  const fark = gunFarki(buHafta, pazartesi)
+  if (fark === 0) return 'Bu hafta'
+  if (fark === -7) return 'Geçen hafta'
+  if (fark === 7) return 'Gelecek hafta'
+  return null
+}
+
+/** Görev satırı için kısa tarih etiketi: 'Bugün', 'Dün', 'Yarın' veya '24 Ara Per'. */
+export function gorevTarihEtiketi(tarih: string, referans = bugun()): string {
+  const fark = gunFarki(tarih, referans)
+  if (fark === 0) return 'Bugün'
+  if (fark === 1) return 'Dün'
+  if (fark === -1) return 'Yarın'
+  const d = new Date(`${tarih}T00:00:00Z`)
+  return `${d.getUTCDate()} ${AY_KISA[d.getUTCMonth()] ?? ''} ${GUN_KISA[d.getUTCDay()] ?? ''}`
+}
+
+/** ISO zaman damgasını Türkiye saatinde kısa metne çevirir (ör. 'Bugün · 14:30'). */
+export function zamanMetni(iso: string, referans = bugun()): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const tarih = bugun(d)
+  const saat = d.toLocaleTimeString('tr-TR', {
+    timeZone: 'Europe/Istanbul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  return `${kisaTarih(tarih, referans)} · ${saat}`
 }

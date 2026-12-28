@@ -7,6 +7,7 @@ import { Hesabim } from './ekranlar/Hesabim'
 import { OgrenciBugun } from './ekranlar/OgrenciBugun'
 import { OgrenciDetay } from './ekranlar/OgrenciDetay'
 import { OgrenciGecmis } from './ekranlar/OgrenciGecmis'
+import { OgrenciProgram } from './ekranlar/OgrenciProgram'
 import { OgretmenOgrenciler } from './ekranlar/OgretmenOgrenciler'
 import { YoneticiHesaplar } from './ekranlar/YoneticiHesaplar'
 import { Cerceve, DemoSeridi } from './parcalar/Cerceve'
@@ -63,6 +64,14 @@ function UygulamaYollari() {
           element={
             <RolKapisi roller={['ogrenci']}>
               <OgrenciBugun />
+            </RolKapisi>
+          }
+        />
+        <Route
+          path="/program"
+          element={
+            <RolKapisi roller={['ogrenci']}>
+              <OgrenciProgram />
             </RolKapisi>
           }
         />

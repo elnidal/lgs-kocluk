@@ -14,7 +14,7 @@ export function DemoSeridi() {
   if (!DEMO) return null
   return (
     <div className="demo-seridi" role="note">
-      Deneme sürümü: veriler uydurma
+      Deneme sürümü: veriler uydurma · <a href="/giris?gercek">Gerçek siteye geç</a>
     </div>
   )
 }
@@ -39,6 +39,11 @@ export function Cerceve({ children }: { children: ReactNode }) {
             yol: '/bugun',
             etiket: 'Bugün',
             aktifMi: p => p === '/bugun' || p === '/ekle' || p.startsWith('/duzenle/'),
+          },
+          {
+            yol: '/program',
+            etiket: 'Program',
+            aktifMi: p => p === '/program',
           },
           {
             yol: '/hedefim',

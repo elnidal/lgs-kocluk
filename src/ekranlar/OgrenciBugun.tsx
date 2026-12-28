@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
+import type { Ders, Gorev, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
+  gorevTarihEtiketi,
   hataMetni,
   lgsKalanGun,
   motivasyonCumlesi,
@@ -23,16 +25,25 @@ export function OgrenciBugun() {
   const [konular, setKonular] = useState<Konu[]>([])
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
+  const [gorevler, setGorevler] = useState<Gorev[]>([])
+  const [okunmamisDonutSayisi, setOkunmamisDonutSayisi] = useState(0)
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
+
+  const [isaretlenenIdler, setIsaretlenenIdler] = useState<Set<number>>(() => new Set())
+  const isaretlenenRef = useRef<Set<number>>(new Set())
+  const [gorevHatalari, setGorevHatalari] = useState<Record<number, string>>({})
+  const [bekleyenDegisenIdler, setBekleyenDegisenIdler] = useState<Set<number>>(() => new Set())
+
   const [silOnayId, setSilOnayId] = useState<number | null>(null)
   const [siliniyorId, setSiliniyorId] = useState<number | null>(null)
   const [islemHatasi, setIslemHatasi] = useState<string | null>(null)
 
   const simdi = bugun()
   const haftaBaslangic = gunEkle(simdi, -6)
+  const bekleyenBaslangic = gunEkle(simdi, -7)
   const otuzGunBaslangic = gunEkle(simdi, -29)
 
   const yukle = useCallback(async () => {
@@ -40,32 +51,84 @@ export function OgrenciBugun() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [d, k, ky, ka, hedefSonuc] = await Promise.all([
+      const [d, k, ky, ka, gv, hedefSonuc, donutSonuc] = await Promise.all([
         veri.dersler(),
         veri.konular(),
         veri.kaynaklar(profil.id),
         veri.kayitlar(profil.id, otuzGunBaslangic),
+        veri.gorevler(profil.id, bekleyenBaslangic, simdi),
         veri.hedef(profil.id).then(
           veriHedef => ({ ok: true as const, veri: veriHedef }),
           () => ({ ok: false as const, veri: null }),
+        ),
+        veri.donutler(profil.id).then(
+          liste => liste,
+          () => [],
         ),
       ])
       setDersler(d)
       setKonular(k)
       setKaynaklar(ky)
       setKayitlar(ka)
+      setGorevler(gv)
       setHedef(hedefSonuc.veri)
       setHedefGoster(hedefSonuc.ok)
+      setOkunmamisDonutSayisi(donutSonuc.filter(x => x.okundu === null).length)
+      setBekleyenDegisenIdler(new Set())
+      setGorevHatalari({})
     } catch (err) {
       setHata(hataMetni(err, 'Bugünkü kayıtların yüklenemedi.'))
     } finally {
       setYukleniyor(false)
     }
-  }, [veri, profil, otuzGunBaslangic])
+  }, [veri, profil, otuzGunBaslangic, bekleyenBaslangic, simdi])
 
   useEffect(() => {
     void yukle()
   }, [yukle])
+
+  async function gorevIsaretle(gorev: Gorev, bitti: boolean) {
+    if (isaretlenenRef.current.has(gorev.id)) return
+    isaretlenenRef.current.add(gorev.id)
+    setIsaretlenenIdler(onceki => {
+      const yeni = new Set(onceki)
+      yeni.add(gorev.id)
+      return yeni
+    })
+    setGorevHatalari(onceki => {
+      if (!(gorev.id in onceki)) return onceki
+      const kopya = { ...onceki }
+      delete kopya[gorev.id]
+      return kopya
+    })
+
+    try {
+      await veri.gorevIsaretle(gorev.id, bitti)
+      const yeniZaman = bitti ? new Date().toISOString() : null
+      setGorevler(onceki =>
+        onceki.map(x => (x.id === gorev.id ? { ...x, tamamlandi: yeniZaman } : x)),
+      )
+      if (gorev.tarih < simdi) {
+        setBekleyenDegisenIdler(onceki => {
+          const yeni = new Set(onceki)
+          yeni.add(gorev.id)
+          return yeni
+        })
+      }
+    } catch (err) {
+      setGorevHatalari(onceki => ({
+        ...onceki,
+        [gorev.id]: hataMetni(err, 'Görev durumu güncellenemedi.'),
+      }))
+    } finally {
+      isaretlenenRef.current.delete(gorev.id)
+      setIsaretlenenIdler(onceki => {
+        const yeni = new Set(onceki)
+        yeni.delete(gorev.id)
+        return yeni
+      })
+    }
+  }
 
   async function kayitSil(id: number) {
     setSiliniyorId(id)
@@ -98,6 +161,18 @@ export function OgrenciBugun() {
   const bugunSoru = bugunkuKayitlar.reduce((t, k) => t + k.dogru + k.yanlis + k.bos, 0)
   const bugunDk = bugunkuKayitlar.reduce((t, k) => t + k.sure_dk, 0)
 
+  const bugunkuGorevler = gorevler.filter(g => g.tarih === simdi)
+  const bugunBitenGorev = bugunkuGorevler.filter(g => g.tamamlandi !== null).length
+  const bekleyenGorevler = gorevler
+    .filter(
+      g =>
+        g.tarih >= bekleyenBaslangic &&
+        g.tarih < simdi &&
+        (g.tamamlandi === null || bekleyenDegisenIdler.has(g.id)),
+    )
+    .sort((a, b) => b.tarih.localeCompare(a.tarih) || a.id - b.id)
+  const kalanBekleyenSayisi = bekleyenGorevler.filter(g => g.tamamlandi === null).length
+
   const kalanGun = lgsKalanGun(simdi)
   const hedefMetni =
     hedef?.lise?.trim() ||
@@ -116,6 +191,15 @@ export function OgrenciBugun() {
           <h1 className="sayfa-baslik">Bugün</h1>
         </div>
       </section>
+
+      {okunmamisDonutSayisi > 0 && (
+        <Link to="/program#notlar" className="yeni-not-serit">
+          <span className="yeni-not-serit__metin">Koçundan yeni not var</span>
+          <span className="yeni-not-serit__ok sayisal">
+            {okunmamisDonutSayisi > 1 ? `${okunmamisDonutSayisi} yeni · Oku →` : 'Oku →'}
+          </span>
+        </Link>
+      )}
 
       <div className="hedef-serit-alani">
         {hedefGoster && (
@@ -139,6 +223,71 @@ export function OgrenciBugun() {
         <p className="motivasyon-satiri">{motivasyon}</p>
       </div>
 
+      <section className="bolum" aria-labelledby="bugun-gorevler-baslik">
+        <div className="bolum-ust">
+          <h2 id="bugun-gorevler-baslik" className="bolum-baslik">
+            Bugünün görevleri
+          </h2>
+          {bugunkuGorevler.length > 0 ? (
+            <span className="ikincil-yazi sayisal">
+              {bugunBitenGorev} / {bugunkuGorevler.length} görev
+            </span>
+          ) : (
+            <Link to="/program" className="baglanti-kucuk">
+              Haftalık program →
+            </Link>
+          )}
+        </div>
+
+        {bugunkuGorevler.length === 0 ? (
+          <div className="gorev-bos-satir">
+            <p className="ikincil-yazi">Bugün için verilmiş görev yok.</p>
+          </div>
+        ) : (
+          <div className="gorev-listesi">
+            {bugunkuGorevler.map(g => (
+              <GorevSatiri
+                key={g.id}
+                gorev={g}
+                dersAdi={g.ders_id ? (dersMap.get(g.ders_id) ?? null) : null}
+                konuAdi={g.konu_id ? (konuMap.get(g.konu_id) ?? null) : null}
+                isaretlenebilir
+                isaretleniyor={isaretlenenIdler.has(g.id)}
+                onIsaretle={gorevIsaretle}
+                hata={gorevHatalari[g.id] ?? null}
+              />
+            ))}
+          </div>
+        )}
+
+        {bekleyenGorevler.length > 0 && (
+          <details className="bekleyen-acilir">
+            <summary className="bekleyen-acilir__baslik">
+              <span>Bekleyen görevler</span>
+              <span className="rozet rozet--notr sayisal">{kalanBekleyenSayisi}</span>
+            </summary>
+            <div className="bekleyen-acilir__ic">
+              <p className="ikincil-yazi">Dünden geriye son 7 günün bekleyen görevleri.</p>
+              <div className="gorev-listesi">
+                {bekleyenGorevler.map(g => (
+                  <GorevSatiri
+                    key={g.id}
+                    gorev={g}
+                    dersAdi={g.ders_id ? (dersMap.get(g.ders_id) ?? null) : null}
+                    konuAdi={g.konu_id ? (konuMap.get(g.konu_id) ?? null) : null}
+                    tarihEtiketi={gorevTarihEtiketi(g.tarih, simdi)}
+                    isaretlenebilir
+                    isaretleniyor={isaretlenenIdler.has(g.id)}
+                    onIsaretle={gorevIsaretle}
+                    hata={gorevHatalari[g.id] ?? null}
+                  />
+                ))}
+              </div>
+            </div>
+          </details>
+        )}
+      </section>
+
       <section className="optik-kagit bolum-kutu" aria-label="Son 7 gün çalışma özeti">
         <div className="optik-bolum-ust">
           <h2 className="bolum-baslik">Son 7 gün</h2>
@@ -157,7 +306,11 @@ export function OgrenciBugun() {
         </div>
       </section>
 
-      <Link to="/ekle" state={{ donus: '/bugun' }} className="dugme dugme--ana dugme--buyuk dugme--tam">
+      <Link
+        to="/ekle"
+        state={{ donus: '/bugun' }}
+        className="dugme dugme--ana dugme--buyuk dugme--tam"
+      >
         + Çalışma ekle
       </Link>
 

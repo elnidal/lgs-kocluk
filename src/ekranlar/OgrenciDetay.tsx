@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
+import { OgrenciProgramSekmesi } from '../parcalar/OgrenciProgramSekmesi'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { bugun, gunEkle } from '../tarih'
 import type { Ders, Hedef, Kayit, Kaynak, Konu, OgrenciOzet, Profil } from '../veri/arayuz'
@@ -19,8 +20,11 @@ import {
 export function OgrenciDetay() {
   const { veri } = useOturum()
   const { id } = useParams<{ id: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const bolum = searchParams.get('bolum') === 'program' ? 'program' : 'durum'
 
   const [ogrenci, setOgrenci] = useState<Profil | null>(null)
+  const [profiller, setProfiller] = useState<Profil[]>([])
   const [kocAdi, setKocAdi] = useState<string | null>(null)
   const [ozet, setOzet] = useState<OgrenciOzet | null>(null)
   const [dersler, setDersler] = useState<Ders[]>([])
@@ -44,7 +48,7 @@ export function OgrenciDetay() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [profiller, ozetler, d, k, ky, ka, hedefSonuc] = await Promise.all([
+      const [prf, ozetler, d, k, ky, ka, hedefSonuc] = await Promise.all([
         veri.profiller(),
         veri.ogrenciOzetleri(),
         veri.dersler(),
@@ -56,10 +60,11 @@ export function OgrenciDetay() {
           () => ({ ok: false as const, veri: null }),
         ),
       ])
-      const bulunan = profiller.find(p => p.id === id && p.rol === 'ogrenci') ?? null
+      const bulunan = prf.find(p => p.id === id && p.rol === 'ogrenci') ?? null
+      setProfiller(prf)
       setOgrenci(bulunan)
       if (bulunan?.koc_id) {
-        const koc = profiller.find(p => p.id === bulunan.koc_id)
+        const koc = prf.find(p => p.id === bulunan.koc_id)
         setKocAdi(koc ? koc.ad_soyad : null)
       } else {
         setKocAdi(null)
@@ -158,7 +163,38 @@ export function OgrenciDetay() {
         </div>
       </section>
 
-      <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">
+      <div className="sekme-cubugu" role="tablist" aria-label="Öğrenci sayfası bölümleri">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={bolum === 'durum'}
+          className={bolum === 'durum' ? 'sekme sekme--aktif' : 'sekme'}
+          onClick={() => setSearchParams({})}
+        >
+          Durum
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={bolum === 'program'}
+          className={bolum === 'program' ? 'sekme sekme--aktif' : 'sekme'}
+          onClick={() => setSearchParams({ bolum: 'program' })}
+        >
+          Program ve notlar
+        </button>
+      </div>
+
+      {bolum === 'program' ? (
+        <OgrenciProgramSekmesi
+          key={ogrenci.id}
+          ogrenci={ogrenci}
+          dersler={dersler}
+          konular={konular}
+          profiller={profiller}
+        />
+      ) : (
+        <>
+          <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">
         <div className="optik-bolum-ust">
           <h2 className="bolum-baslik">Son 7 gün</h2>
           <span className="ikincil-yazi sayisal">{haftaGunleri.length} / 7 gün</span>
@@ -315,6 +351,8 @@ export function OgrenciDetay() {
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   )
 }

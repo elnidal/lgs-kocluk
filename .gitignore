@@ -4,3 +4,4 @@ dist
 yedek
 .DS_Store
 .vercel
+*.tsbuildinfo

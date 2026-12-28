@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DEMO } from '../ayar'
+import { DEMO, DEMO_HESAPLARI, DEMO_SIFRESI } from '../ayar'
 import { DemoSeridi } from '../parcalar/Cerceve'
 import { useOturum } from '../veri/baglam'
 import { anaYol, hataMetni } from '../yardimcilar'
@@ -15,12 +15,17 @@ export function Giris() {
   const [sifreGorunur, setSifreGorunur] = useState(false)
   const [bekliyor, setBekliyor] = useState(false)
   const [hata, setHata] = useState<string | null>(oturumHatasi)
+  const [demoOner, setDemoOner] = useState(false)
 
   async function gonder(e: FormEvent) {
     e.preventDefault()
+    await gir(kullaniciAdi, sifre)
+  }
+
+  async function gir(ad: string, sifre: string) {
     if (bekliyor) return
 
-    const temizAd = kullaniciAdi.trim()
+    const temizAd = ad.trim()
     if (!temizAd || !sifre) {
       setHata('Kullanıcı adını ve şifreni yaz.')
       return
@@ -28,11 +33,13 @@ export function Giris() {
 
     setBekliyor(true)
     setHata(null)
+    setDemoOner(false)
     try {
       const p = await girisYap(temizAd, sifre)
       navigate(anaYol(p.rol), { replace: true })
     } catch (err) {
       setHata(hataMetni(err, 'Giriş yapılamadı. Tekrar dene.'))
+      setDemoOner(!DEMO && DEMO_HESAPLARI.some(h => h.ad === temizAd.toLowerCase()))
     } finally {
       setBekliyor(false)
     }
@@ -58,6 +65,11 @@ export function Giris() {
           {hata && (
             <div className="uyari-kutu uyari-kutu--kirmizi" role="alert">
               <p className="uyari-kutu__metin">{hata}</p>
+              {demoOner && (
+                <p className="uyari-kutu__metin">
+                  Bu bir deneme hesabı, burada çalışmaz. <a href="/giris?demo">Deneme sürümünü aç</a>
+                </p>
+              )}
             </div>
           )}
 
@@ -120,11 +132,20 @@ export function Giris() {
 
           {DEMO && (
             <div className="demo-ipucu">
-              <p className="demo-ipucu__baslik">Deneme giriş bilgileri</p>
-              <p className="demo-ipucu__satir">
-                Kullanıcı: <code>ogrenci1</code>, <code>ogretmen1</code> veya{' '}
-                <code>yonetici</code> · Şifre: <code>deneme123</code>
-              </p>
+              <p className="demo-ipucu__baslik">Şifre yazmadan dene</p>
+              <div className="demo-ipucu__dugmeler">
+                {DEMO_HESAPLARI.map(h => (
+                  <button
+                    key={h.ad}
+                    type="button"
+                    className="dugme dugme--ikincil"
+                    disabled={bekliyor}
+                    onClick={() => void gir(h.ad, DEMO_SIFRESI)}
+                  >
+                    {h.etiket}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </section>

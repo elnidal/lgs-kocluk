@@ -234,6 +234,14 @@ export function OgretmenOgrenciler() {
                     </span>
                     <span className="ogrenci-satiri__etiket">son kayıt</span>
                   </div>
+                  <div className="ogrenci-satiri__metrik">
+                    <span className="ogrenci-satiri__deger">
+                      {ozet.hafta_gorev > 0
+                        ? `görev ${ozet.hafta_gorev_biten} / ${ozet.hafta_gorev}`
+                        : 'görev yok'}
+                    </span>
+                    <span className="ogrenci-satiri__etiket">son 7 gün</span>
+                  </div>
                 </div>
               </Link>
             )

@@ -1,0 +1,9 @@
+Görev 05 tamamlandı:
+
+- **[yardimcilar.ts](file:///Users/muratozturk/Desktop/KOÇLUK/src/yardimcilar.ts):** Pazartesi başlayan hafta hesapları (`tarih.ts` + UTC), tarih/saat biçimleme.
+- **[demo.ts](file:///Users/muratozturk/Desktop/KOÇLUK/src/veri/demo.ts):** `gorev*`, `donut*` işlevleri, atomik `gorevEkle`, yetki kuralları, `ogrenciOzetleri` görev sayıları, bu/geçen hafta görevleri ve dönütler (`ogrenci1`'de okunmamış not dahil).
+- **[GorevSatiri.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/parcalar/GorevSatiri.tsx):** Ortak görev satırı, kilitli optik "yaptım" kabarcığı, suçlamayan "Bekliyor" dili, satır içi hata ve onaylı silme.
+- **[OgrenciBugun.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/ekranlar/OgrenciBugun.tsx):** Üstte okunmamış not bağlantısı, hedef şeridi altında "Bugünün görevleri" ve kapalı açılır "Bekleyen görevler".
+- **[OgrenciProgram.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/ekranlar/OgrenciProgram.tsx)**, **[App.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/App.tsx)**, **[Cerceve.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/parcalar/Cerceve.tsx):** `/program`, 7 günlük hafta, açılışta okundu işaretlenen ama "Yeni" etiketi kalan koç notları, 5 sekmeli alt menü.
+- **[OgrenciDetay.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/ekranlar/OgrenciDetay.tsx)**, **[OgrenciProgramSekmesi.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/parcalar/OgrenciProgramSekmesi.tsx):** "Durum" / "Program ve notlar" (`?bolum=program`), görev formu (konuyla otomatik başlık, çoklu öğrenci), çift tıklamaya kilitli "Geçen haftayı kopyala", notlar ve koç olmayan öğretmen için salt okunur görünüm.
+- **[OgretmenOgrenciler.tsx](file:///Users/muratozturk/Desktop/KOÇLUK/src/ekranlar/OgretmenOgrenciler.tsx)** ve **[stil.css](file:///Users/muratozturk/Desktop/KOÇLUK/src/stil.css):** Satırda `görev x / y` / `görev yok`, 375 px uyumlu düzen ve 5 sekmeli alt menü (≥11 px, ≥44 px).
