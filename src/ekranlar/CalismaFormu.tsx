@@ -30,6 +30,10 @@ export function CalismaFormu() {
   // Form açıkken gece yarısı geçerse yazılanlar silinmesin diye gün sabit tutulur.
   const [simdi] = useState(() => bugun())
   const enEskiTarih = gunEkle(simdi, -7)
+  // Bugün sayfasındaki hatırlatma, boş kalan günün tarihini gönderir.
+  const istenenTarih = (location.state as { tarih?: string } | null)?.tarih
+  const baslangicTarihi =
+    istenenTarih && istenenTarih >= enEskiTarih && istenenTarih <= simdi ? istenenTarih : simdi
 
   const [dersler, setDersler] = useState<Ders[]>([])
   const [konular, setKonular] = useState<Konu[]>([])
@@ -102,7 +106,7 @@ export function CalismaFormu() {
           son && d.some(x => x.id === son.ders_id) ? son.ders_id : (d[0]?.id ?? 1)
         setDersId(baslangicDers)
         setKonuId(0)
-        setTarih(simdi)
+        setTarih(baslangicTarihi)
 
         if (son && son.kaynak_id !== null) {
           const eslesen = ky.find(
@@ -118,7 +122,7 @@ export function CalismaFormu() {
     } finally {
       setYukleniyor(false)
     }
-  }, [veri, profil, duzenlemeModu, duzenlemeId, simdi, enEskiTarih])
+  }, [veri, profil, duzenlemeModu, duzenlemeId, simdi, enEskiTarih, baslangicTarihi])
 
   useEffect(() => {
     void yukle()
@@ -528,37 +532,39 @@ export function CalismaFormu() {
           )}
         </div>
 
-        <div className="alan">
-          <label htmlFor="form-not" className="alan__etiket">
-            Not (isteğe bağlı)
-          </label>
-          <textarea
-            id="form-not"
-            className="girdi girdi--metin"
-            rows={2}
-            maxLength={500}
-            value={aciklama}
-            onChange={e => setAciklama(e.target.value)}
-            placeholder="Kısa bir not yazabilirsin..."
-            disabled={kaydediyor}
-          />
-        </div>
+        <div className="iki-sutun">
+          <div className="alan">
+            <label htmlFor="form-not" className="alan__etiket">
+              Not (isteğe bağlı)
+            </label>
+            <textarea
+              id="form-not"
+              className="girdi girdi--metin"
+              rows={2}
+              maxLength={500}
+              value={aciklama}
+              onChange={e => setAciklama(e.target.value)}
+              placeholder="Kısa bir not yazabilirsin..."
+              disabled={kaydediyor}
+            />
+          </div>
 
-        <div className="alan">
-          <label htmlFor="form-tarih" className="alan__etiket">
-            Tarih
-          </label>
-          <input
-            id="form-tarih"
-            type="date"
-            className="girdi sayisal"
-            value={tarih}
-            min={enEskiTarih}
-            max={simdi}
-            onChange={e => setTarih(e.target.value)}
-            disabled={kaydediyor}
-          />
-          <p className="alan__yardim">En çok 7 gün geriye kayıt girebilirsin.</p>
+          <div className="alan">
+            <label htmlFor="form-tarih" className="alan__etiket">
+              Tarih
+            </label>
+            <input
+              id="form-tarih"
+              type="date"
+              className="girdi sayisal"
+              value={tarih}
+              min={enEskiTarih}
+              max={simdi}
+              onChange={e => setTarih(e.target.value)}
+              disabled={kaydediyor}
+            />
+            <p className="alan__yardim">En çok 7 gün geriye kayıt girebilirsin.</p>
+          </div>
         </div>
 
         {formHatasi && <HataKutusu ileti={formHatasi} />}

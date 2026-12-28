@@ -137,49 +137,51 @@ export function Hesabim() {
         )}
 
         <form onSubmit={sifreGonder} className="form-yigin" noValidate>
-          <div className="alan">
-            <label htmlFor="yeni-sifre-1" className="alan__etiket">
-              Yeni şifre
-            </label>
-            <div className="sifre-alani">
+          <div className="iki-sutun">
+            <div className="alan">
+              <label htmlFor="yeni-sifre-1" className="alan__etiket">
+                Yeni şifre
+              </label>
+              <div className="sifre-alani">
+                <input
+                  id="yeni-sifre-1"
+                  type={sifreGorunur ? 'text' : 'password'}
+                  className="girdi sifre-alani__girdi"
+                  value={yeniSifre}
+                  onChange={e => setYeniSifre(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  disabled={kaydediyor}
+                  required
+                />
+                <button
+                  type="button"
+                  className="dugme dugme--ikincil sifre-alani__dugme"
+                  onClick={() => setSifreGorunur(v => !v)}
+                  aria-pressed={sifreGorunur}
+                >
+                  {sifreGorunur ? 'Gizle' : 'Göster'}
+                </button>
+              </div>
+              <p className="alan__yardim">En az 8 karakter olmalı.</p>
+            </div>
+
+            <div className="alan">
+              <label htmlFor="yeni-sifre-2" className="alan__etiket">
+                Yeni şifre (tekrar)
+              </label>
               <input
-                id="yeni-sifre-1"
+                id="yeni-sifre-2"
                 type={sifreGorunur ? 'text' : 'password'}
-                className="girdi sifre-alani__girdi"
-                value={yeniSifre}
-                onChange={e => setYeniSifre(e.target.value)}
+                className="girdi"
+                value={tekrarSifre}
+                onChange={e => setTekrarSifre(e.target.value)}
                 autoComplete="new-password"
                 minLength={8}
                 disabled={kaydediyor}
                 required
               />
-              <button
-                type="button"
-                className="dugme dugme--ikincil sifre-alani__dugme"
-                onClick={() => setSifreGorunur(v => !v)}
-                aria-pressed={sifreGorunur}
-              >
-                {sifreGorunur ? 'Gizle' : 'Göster'}
-              </button>
             </div>
-            <p className="alan__yardim">En az 8 karakter olmalı.</p>
-          </div>
-
-          <div className="alan">
-            <label htmlFor="yeni-sifre-2" className="alan__etiket">
-              Yeni şifre (tekrar)
-            </label>
-            <input
-              id="yeni-sifre-2"
-              type={sifreGorunur ? 'text' : 'password'}
-              className="girdi"
-              value={tekrarSifre}
-              onChange={e => setTekrarSifre(e.target.value)}
-              autoComplete="new-password"
-              minLength={8}
-              disabled={kaydediyor}
-              required
-            />
           </div>
 
           <button type="submit" className="dugme dugme--ana" disabled={kaydediyor}>

@@ -12,6 +12,7 @@ Güncelleme 2026-12-28 11:50 · dal `main` · son commit `2259566`
 - Aşama 1 ve Hedefim sayfası: `e2cba55` (GitHub'a gönderildi, gizli depo `elnidal/lgs-kocluk`)
 - Aşama 2 (görev, haftalık program, koç notları): `2259566`, yayında; ekran tarifi `gorevler/05-program-donut.md`
 - Aşama 3 (deneme çizelgesi, kitap takibi) ve Hedefim'de günün sözü (`src/sozler.ts`): yayında; tarif `gorevler/06-deneme-kitap.md`
+- Telefon ve tablet düzeltmeleri (320, 375, 768, 1024 px ölçüldü) ve Bugün sayfasında kayıt hatırlatması (`src/hatirlatma.ts`, akşam 18.00; yalnız site açıkken görünür, telefon bildirimi yok)
 - Murat gerçek siteye `murat` ile girebildi (28 Ara 2026)
 - Yayın: https://lgs-kocluk-six.vercel.app (Vercel `elnidals-projects/lgs-kocluk`); uydurma veriyle `/?demo`
 - Supabase `wvvjjhgqylwskxnvxras` (Frankfurt, Free): 0001-0005 SQL dosyaları ve `hesap` işlevi yüklü; dışarıdan kayıt kapalı; yönetici `murat` tanımlı
@@ -33,7 +34,7 @@ Güncelleme 2026-12-28 11:50 · dal `main` · son commit `2259566`
 - Veli izinleri alındı mı?
 
 ## Kontrol
-- `npm test` (35 test) ve `npm run build` hatasız biter.
+- `npm test` (38 test) ve `npm run build` hatasız biter.
 - Deneme: `.claude/launch.json` içindeki `demo`, port 5199.
 
 ## Bilinen tuzaklar

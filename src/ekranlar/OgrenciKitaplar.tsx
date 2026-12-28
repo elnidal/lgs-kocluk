@@ -159,29 +159,29 @@ export function OgrenciKitaplar() {
         <form onSubmit={kitapEkle} className="optik-kagit bolum-kutu form-yigin" noValidate>
           <h2 className="bolum-baslik">Yeni kitap ekle</h2>
 
-          <div className="alan">
-            <div className="alan-ust-satir">
-              <label htmlFor="kitap-ad" className="alan__etiket">
-                Kitap adı
-              </label>
-              <span className="ikincil-yazi sayisal">{ad.length} / 100</span>
-            </div>
-            <input
-              id="kitap-ad"
-              type="text"
-              className="girdi"
-              maxLength={100}
-              value={ad}
-              onChange={e => {
-                setAd(e.target.value)
-                setFormHatasi(null)
-              }}
-              placeholder="Örnek: Matematik Soru Bankası"
-              disabled={ekleniyor}
-            />
-          </div>
-
           <div className="iki-sutun">
+            <div className="alan">
+              <div className="alan-ust-satir">
+                <label htmlFor="kitap-ad" className="alan__etiket">
+                  Kitap adı
+                </label>
+                <span className="ikincil-yazi sayisal">{ad.length} / 100</span>
+              </div>
+              <input
+                id="kitap-ad"
+                type="text"
+                className="girdi"
+                maxLength={100}
+                value={ad}
+                onChange={e => {
+                  setAd(e.target.value)
+                  setFormHatasi(null)
+                }}
+                placeholder="Örnek: Matematik Soru Bankası"
+                disabled={ekleniyor}
+              />
+            </div>
+
             <div className="alan">
               <label htmlFor="kitap-ders" className="alan__etiket">
                 Ders
@@ -201,7 +201,9 @@ export function OgrenciKitaplar() {
                 ))}
               </select>
             </div>
+          </div>
 
+          <div className="iki-sutun">
             <div className="alan">
               <label htmlFor="kitap-birim" className="alan__etiket">
                 Birim
@@ -220,27 +222,27 @@ export function OgrenciKitaplar() {
                 ))}
               </select>
             </div>
-          </div>
 
-          <div className="alan">
-            <label htmlFor="kitap-toplam" className="alan__etiket">
-              Toplam {birim} sayısı (isteğe bağlı)
-            </label>
-            <input
-              id="kitap-toplam"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={5000}
-              className="girdi sayisal"
-              value={toplamStr}
-              onChange={e => {
-                setToplamStr(e.target.value)
-                setFormHatasi(null)
-              }}
-              placeholder="Bilinmiyorsa boş bırak"
-              disabled={ekleniyor}
-            />
+            <div className="alan">
+              <label htmlFor="kitap-toplam" className="alan__etiket">
+                Toplam {birim} sayısı (isteğe bağlı)
+              </label>
+              <input
+                id="kitap-toplam"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={5000}
+                className="girdi sayisal"
+                value={toplamStr}
+                onChange={e => {
+                  setToplamStr(e.target.value)
+                  setFormHatasi(null)
+                }}
+                placeholder="Bilinmiyorsa boş bırak"
+                disabled={ekleniyor}
+              />
+            </div>
           </div>
 
           <div className="form-islem-satiri">

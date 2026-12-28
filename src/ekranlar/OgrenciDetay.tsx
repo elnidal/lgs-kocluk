@@ -396,32 +396,34 @@ export function OgrenciDetay() {
         <h2 id="ders-tablo-baslik" className="bolum-baslik">
           Derslere göre son 30 gün
         </h2>
-        <table className="tablo">
-          <thead>
-            <tr>
-              <th scope="col">Ders</th>
-              <th scope="col" className="tablo__sayi">
-                Soru
-              </th>
-              <th scope="col" className="tablo__sayi">
-                Süre
-              </th>
-              <th scope="col" className="tablo__sayi">
-                Doğruluk
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {dersOzeti.map(({ ders, soru, sure, dogruluk }) => (
-              <tr key={ders.id}>
-                <td title={ders.ad}>{kisaDersAdi(ders)}</td>
-                <td className="tablo__sayi sayisal">{soru}</td>
-                <td className="tablo__sayi sayisal">{sure > 0 ? sureBicimle(sure) : '—'}</td>
-                <td className="tablo__sayi sayisal">{dogruluk}</td>
+        <div className="tablo-sarici">
+          <table className="tablo">
+            <thead>
+              <tr>
+                <th scope="col">Ders</th>
+                <th scope="col" className="tablo__sayi">
+                  Soru
+                </th>
+                <th scope="col" className="tablo__sayi">
+                  Süre
+                </th>
+                <th scope="col" className="tablo__sayi">
+                  Doğruluk
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {dersOzeti.map(({ ders, soru, sure, dogruluk }) => (
+                <tr key={ders.id}>
+                  <td title={ders.ad}>{kisaDersAdi(ders)}</td>
+                  <td className="tablo__sayi sayisal">{soru}</td>
+                  <td className="tablo__sayi sayisal">{sure > 0 ? sureBicimle(sure) : '—'}</td>
+                  <td className="tablo__sayi sayisal">{dogruluk}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="bolum" aria-labelledby="detay-kayitlar-baslik">

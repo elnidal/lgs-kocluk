@@ -188,40 +188,42 @@ export function Hedefim() {
             />
           </div>
 
-          <div className="alan">
-            <div className="alan-ust-satir">
-              <label htmlFor="hedef-lise" className="alan__etiket">
-                Hangi liseyi istiyorum?
-              </label>
-              <span className="ikincil-yazi sayisal">{lise.length} / 120</span>
+          <div className="iki-sutun">
+            <div className="alan">
+              <div className="alan-ust-satir">
+                <label htmlFor="hedef-lise" className="alan__etiket">
+                  Hangi liseyi istiyorum?
+                </label>
+                <span className="ikincil-yazi sayisal">{lise.length} / 120</span>
+              </div>
+              <input
+                id="hedef-lise"
+                type="text"
+                className="girdi"
+                maxLength={120}
+                value={lise}
+                onChange={e => setLise(e.target.value)}
+                placeholder="Örnek: Fen Lisesi"
+                disabled={kaydediyor}
+              />
             </div>
-            <input
-              id="hedef-lise"
-              type="text"
-              className="girdi"
-              maxLength={120}
-              value={lise}
-              onChange={e => setLise(e.target.value)}
-              placeholder="Örnek: Fen Lisesi"
-              disabled={kaydediyor}
-            />
-          </div>
 
-          <div className="alan">
-            <label htmlFor="hedef-puan" className="alan__etiket">
-              Hedef puanım
-            </label>
-            <input
-              id="hedef-puan"
-              type="text"
-              inputMode="decimal"
-              className="girdi sayisal"
-              value={puanStr}
-              onChange={e => setPuanStr(e.target.value)}
-              placeholder="Örnek: 465,5"
-              disabled={kaydediyor}
-            />
-            <p className="alan__yardim">100 ile 500 arasında, en çok 2 ondalık (virgül ya da nokta).</p>
+            <div className="alan">
+              <label htmlFor="hedef-puan" className="alan__etiket">
+                Hedef puanım
+              </label>
+              <input
+                id="hedef-puan"
+                type="text"
+                inputMode="decimal"
+                className="girdi sayisal"
+                value={puanStr}
+                onChange={e => setPuanStr(e.target.value)}
+                placeholder="Örnek: 465,5"
+                disabled={kaydediyor}
+              />
+              <p className="alan__yardim">100 ile 500 arasında, en çok 2 ondalık (virgül ya da nokta).</p>
+            </div>
           </div>
 
           <div className="alan">

@@ -4,6 +4,7 @@ import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
+import { kayitHatirlatmasi, turkiyeSaati } from '../hatirlatma'
 import { bugun, gunEkle } from '../tarih'
 import type { Ders, Gorev, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
@@ -26,6 +27,13 @@ export function OgrenciBugun() {
   const [kaynaklar, setKaynaklar] = useState<Kaynak[]>([])
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
   const [gorevler, setGorevler] = useState<Gorev[]>([])
+  // Telefonda arka planda kalan sayfa öne gelince saat ve gün yeniden hesaplansın.
+  const [, yenile] = useState(0)
+  useEffect(() => {
+    const oneGeldi = () => { if (!document.hidden) yenile(n => n + 1) }
+    document.addEventListener('visibilitychange', oneGeldi)
+    return () => document.removeEventListener('visibilitychange', oneGeldi)
+  }, [])
   const [okunmamisDonutSayisi, setOkunmamisDonutSayisi] = useState(0)
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
@@ -173,6 +181,8 @@ export function OgrenciBugun() {
     .sort((a, b) => b.tarih.localeCompare(a.tarih) || a.id - b.id)
   const kalanBekleyenSayisi = bekleyenGorevler.filter(g => g.tamamlandi === null).length
 
+  const hatirlatma = kayitHatirlatmasi(kayitlar.map(k => k.tarih), simdi, turkiyeSaati())
+
   const kalanGun = lgsKalanGun(simdi)
   const hedefMetni =
     hedef?.lise?.trim() ||
@@ -198,6 +208,13 @@ export function OgrenciBugun() {
           <span className="yeni-not-serit__ok sayisal">
             {okunmamisDonutSayisi > 1 ? `${okunmamisDonutSayisi} yeni · Oku →` : 'Oku →'}
           </span>
+        </Link>
+      )}
+
+      {hatirlatma && (
+        <Link to="/ekle" state={{ tarih: hatirlatma.tarih }} className="yeni-not-serit hatirlatma-serit">
+          <span className="yeni-not-serit__metin">{hatirlatma.metin}</span>
+          <span className="yeni-not-serit__ok">Ekle →</span>
         </Link>
       )}
 
