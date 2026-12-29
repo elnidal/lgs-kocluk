@@ -16,6 +16,10 @@ const HAZIR_SURELER = [20, 30, 40, 60] as const
 
 interface DonusDurumu {
   donus?: string
+  tarih?: string
+  ders_id?: number | null
+  konu_id?: number | null
+  sure_dk?: number | null
 }
 
 export function CalismaFormu() {
@@ -30,8 +34,9 @@ export function CalismaFormu() {
   // Form açıkken gece yarısı geçerse yazılanlar silinmesin diye gün sabit tutulur.
   const [simdi] = useState(() => bugun())
   const enEskiTarih = gunEkle(simdi, -7)
-  // Bugün sayfasındaki hatırlatma, boş kalan günün tarihini gönderir.
-  const istenenTarih = (location.state as { tarih?: string } | null)?.tarih
+  // Bugün sayfasındaki hatırlatma ya da Program'daki "Kayda dök" ön bilgi gönderebilir.
+  const konumDurumu = location.state as DonusDurumu | null
+  const istenenTarih = konumDurumu?.tarih
   const baslangicTarihi =
     istenenTarih && istenenTarih >= enEskiTarih && istenenTarih <= simdi ? istenenTarih : simdi
 
@@ -102,10 +107,23 @@ export function CalismaFormu() {
         setTarih(mevcut.tarih)
       } else {
         const son = sonSecimOku(profil.id)
+        const onDers =
+          konumDurumu?.ders_id && d.some(x => x.id === konumDurumu.ders_id)
+            ? konumDurumu.ders_id
+            : null
         const baslangicDers =
-          son && d.some(x => x.id === son.ders_id) ? son.ders_id : (d[0]?.id ?? 1)
+          onDers ??
+          (son && d.some(x => x.id === son.ders_id) ? son.ders_id : (d[0]?.id ?? 1))
         setDersId(baslangicDers)
-        setKonuId(0)
+        const onKonu =
+          konumDurumu?.konu_id &&
+          k.some(x => x.id === konumDurumu.konu_id && x.ders_id === baslangicDers)
+            ? konumDurumu.konu_id
+            : 0
+        setKonuId(onKonu)
+        if (konumDurumu?.sure_dk && konumDurumu.sure_dk > 0) {
+          setSureStr(String(konumDurumu.sure_dk))
+        }
         setTarih(baslangicTarihi)
 
         if (son && son.kaynak_id !== null) {

@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import type { ReactElement } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { CalismaFormu } from './ekranlar/CalismaFormu'
 import { Gelisimim } from './ekranlar/Gelisimim'
 import { Giris } from './ekranlar/Giris'
@@ -190,9 +191,18 @@ function UygulamaYollari() {
   )
 }
 
+function SayfaBasinaKaydir() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
+  return null
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <SayfaBasinaKaydir />
       <OturumSaglayici>
         <Routes>
           <Route path="/nasil-kullanilir" element={<NasilKullanilir />} />

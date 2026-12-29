@@ -2,7 +2,7 @@ import { createClient, FunctionsHttpError } from '@supabase/supabase-js'
 import { EPOSTA_ALANI, SUPABASE_ANAHTARI, SUPABASE_URL } from '../ayar'
 import type { Profil, VeriKaynagi } from './arayuz'
 
-const PROFIL = 'id, ad_soyad, kullanici_adi, rol, koc_id, aktif'
+const PROFIL = 'id, ad_soyad, kullanici_adi, rol, koc_id, aktif, off_gun'
 
 const KAYNAK = 'id, ogrenci_id, ders_id, ad, birim, toplam, biten, bitis'
 const DENEME_YOK = 'Deneme değiştirilemedi. Silinmiş olabilir.'
@@ -113,7 +113,14 @@ export function supabaseKaynagi(): VeriKaynagi {
     async ogrenciOzetleri() { return al(await sb.from('ogrenci_ozet').select('*').order('ad_soyad')) },
     async analizler() { return al(await sb.from('ogrenci_analiz').select('*')) },
     async profiller() { return al(await sb.from('profiller').select(PROFIL).order('ad_soyad')) as Profil[] },
+    async kocAdim() { return al(await sb.rpc('koc_adim')) as string | null },
     async profilGuncelle(id, d) { degisti(al(await sb.from('profiller').update(d).eq('id', id).select('id'))) },
+    async offGunBelirle(ogrenciId, gun) {
+      if (!al(await sb.rpc('off_gun_belirle', { p_ogrenci: ogrenciId, p_gun: gun }))) {
+        throw new Error('Off günü kaydedilemedi. Bu öğrenci için yetkin olmayabilir.')
+      }
+    },
+    hesapDurumuDegistir: (id, aktif) => hesap({ islem: 'durum_degistir', id, aktif }),
     hesapOlustur: h => hesap({ islem: 'olustur', ...h }),
     sifreSifirla: (id, sifre) => hesap({ islem: 'sifre_sifirla', id, sifre }),
   }

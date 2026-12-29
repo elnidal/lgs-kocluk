@@ -16,6 +16,7 @@ interface OturumBaglamiDegeri {
   girisYap: (kullaniciAdi: string, sifre: string) => Promise<Profil>
   cikisYap: () => Promise<void>
   oturumuYenile: () => Promise<void>
+  profiliYereldeGuncelle: (parca: Partial<Profil>) => void
 }
 
 const OturumBaglami = createContext<OturumBaglamiDegeri | null>(null)
@@ -55,6 +56,10 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
     setProfil(null)
   }, [])
 
+  const profiliYereldeGuncelle = useCallback((parca: Partial<Profil>) => {
+    setProfil(onceki => (onceki ? { ...onceki, ...parca } : null))
+  }, [])
+
   return (
     <OturumBaglami.Provider
       value={{
@@ -65,6 +70,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
         girisYap,
         cikisYap,
         oturumuYenile,
+        profiliYereldeGuncelle,
       }}
     >
       {children}

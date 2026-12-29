@@ -101,8 +101,9 @@ export function HaftalikOzet() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [prf, d, k, ka, gv, dn, ky, dnt, ekAnaliz] = await Promise.all([
-        ogrenciGorunumu ? veri.profiller().catch(() => [] as Profil[]) : veri.profiller(),
+      const [prf, ogrenciKocAdi, d, k, ka, gv, dn, ky, dnt, ekAnaliz] = await Promise.all([
+        ogrenciGorunumu ? Promise.resolve([] as Profil[]) : veri.profiller(),
+        ogrenciGorunumu ? veri.kocAdim().catch(() => null) : Promise.resolve(null as string | null),
         veri.dersler(),
         veri.konular(),
         veri.kayitlar(hedefOgrenciId, oncekiHaftaBasi),
@@ -137,7 +138,9 @@ export function HaftalikOzet() {
         : (prf.find(p => p.id === hedefOgrenciId && p.rol === 'ogrenci') ?? null)
       setProfiller(prf)
       setOgrenci(bulunan)
-      if (bulunan?.koc_id) {
+      if (ogrenciGorunumu) {
+        setKocAdi(ogrenciKocAdi)
+      } else if (bulunan?.koc_id) {
         const koc = prf.find(p => p.id === bulunan.koc_id)
         setKocAdi(koc ? koc.ad_soyad : null)
       } else {
@@ -193,6 +196,9 @@ export function HaftalikOzet() {
   const dersMap = new Map(dersler.map(d => [d.id, d]))
   const konuMap = new Map(konular.map(k => [k.id, k.ad]))
   const profilMap = new Map(profiller.map(p => [p.id, p.ad_soyad]))
+  if (ogrenci.koc_id && kocAdi && !profilMap.has(ogrenci.koc_id)) {
+    profilMap.set(ogrenci.koc_id, kocAdi)
+  }
 
   const buHaftaKayitlari = kayitlar.filter(
     k => k.tarih >= haftaBasi && k.tarih <= haftaSonu,

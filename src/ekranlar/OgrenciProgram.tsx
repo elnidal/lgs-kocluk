@@ -1,30 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Donut, Gorev, Konu, Profil } from '../veri/arayuz'
+import type { Ders, Donut, Gorev, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
+  HAFTA_GUN_SECENEKLERI,
   haftaAraligiMetni,
   haftaEtiketi,
   haftaGunleri,
   haftaPazartesi,
   hataMetni,
+  isoHaftaGunu,
   zamanMetni,
 } from '../yardimcilar'
 
 export function OgrenciProgram() {
-  const { veri, profil } = useOturum()
+  const { veri, profil, profiliYereldeGuncelle } = useOturum()
   const location = useLocation()
+  const navigate = useNavigate()
 
   const simdi = bugun()
   const buHaftaBasi = haftaPazartesi(simdi)
 
   const [haftaBasi, setHaftaBasi] = useState(buHaftaBasi)
+  const [seciliTarih, setSeciliTarih] = useState<string>(simdi)
+  const [tumHaftaAcik, setTumHaftaAcik] = useState(false)
+  const [offKaydediyor, setOffKaydediyor] = useState(false)
+  const [offHata, setOffHata] = useState<string | null>(null)
   const [dersler, setDersler] = useState<Ders[]>([])
   const [konular, setKonular] = useState<Konu[]>([])
-  const [profiller, setProfiller] = useState<Profil[]>([])
+  const [kocAdi, setKocAdi] = useState<string | null>(null)
   const [donutler, setDonutler] = useState<Donut[]>([])
   const [acilisYeniIdler, setAcilisYeniIdler] = useState<Set<number>>(() => new Set())
   const okunduGonderilenRef = useRef<Set<number>>(new Set())
@@ -45,15 +52,15 @@ export function OgrenciProgram() {
     setIlkYukleniyor(true)
     setIlkHata(null)
     try {
-      const [d, k, p, dn] = await Promise.all([
+      const [d, k, ka, dn] = await Promise.all([
         veri.dersler(),
         veri.konular(),
-        veri.profiller().catch(() => [] as Profil[]),
+        veri.kocAdim().catch(() => null),
         veri.donutler(profil.id),
       ])
       setDersler(d)
       setKonular(k)
-      setProfiller(p)
+      setKocAdi(ka)
       setDonutler(dn)
 
       const okunmamislar = dn.filter(x => x.okundu === null)
@@ -153,7 +160,7 @@ export function OgrenciProgram() {
 
   const dersMap = new Map(dersler.map(d => [d.id, d.ad]))
   const konuMap = new Map(konular.map(k => [k.id, k.ad]))
-  const profilMap = new Map(profiller.map(p => [p.id, p.ad_soyad]))
+  const profilMap = new Map<string, string>(profil?.koc_id && kocAdi ? [[profil.koc_id, kocAdi]] : [])
 
   const gunler = haftaGunleri(haftaBasi, simdi)
   const gorevByGun = new Map<string, Gorev[]>()
@@ -165,22 +172,84 @@ export function OgrenciProgram() {
 
   const bitenSayisi = gorevler.filter(g => g.tamamlandi !== null).length
   const goreceEtiket = haftaEtiketi(haftaBasi, simdi)
+  const haftaYuzde = gorevler.length > 0 ? Math.round((bitenSayisi / gorevler.length) * 100) : 0
+  const aktifGunTarihi = gunler.some(g => g.tarih === seciliTarih)
+    ? seciliTarih
+    : (gunler.find(g => g.bugunMu)?.tarih ?? gunler[0]?.tarih ?? haftaBasi)
+  const gosterilenGunler = tumHaftaAcik
+    ? gunler
+    : gunler.filter(g => g.tarih === aktifGunTarihi)
+  const sonNot = donutler[0] ?? null
+
+  function kaydaDok(g: Gorev) {
+    navigate('/ekle', {
+      state: {
+        donus: '/program',
+        tarih: g.tarih,
+        ders_id: g.ders_id,
+        konu_id: g.konu_id,
+        sure_dk: g.hedef_dk,
+      },
+    })
+  }
+
+  function haftaDegistir(yeniBasi: string) {
+    setHaftaBasi(yeniBasi)
+    const yeniGunler = haftaGunleri(yeniBasi, simdi)
+    setSeciliTarih(yeniGunler.find(g => g.bugunMu)?.tarih ?? yeniBasi)
+  }
+
+  async function offGunuKaydet(deger: string) {
+    if (!profil || offKaydediyor) return
+    const yeniGun = deger ? Number(deger) : null
+    setOffKaydediyor(true)
+    setOffHata(null)
+    try {
+      await veri.offGunBelirle(profil.id, yeniGun)
+      profiliYereldeGuncelle({ off_gun: yeniGun })
+    } catch (err) {
+      setOffHata(hataMetni(err, 'Off günü kaydedilemedi.'))
+    } finally {
+      setOffKaydediyor(false)
+    }
+  }
 
   return (
     <div className="sayfa-yigin">
       <section className="sayfa-ust">
         <div>
           <h1 className="sayfa-baslik">Program</h1>
-          <p className="ikincil-yazi">Haftalık görevlerin ve koçunun notları</p>
+          <p className="ikincil-yazi">7 duraklı haftalık rotan ve koçunun notları</p>
         </div>
       </section>
 
-      <section className="optik-kagit bolum-kutu hafta-baslik-kutu" aria-label="Hafta seçimi">
+      {sonNot && (
+        <section className="optik-kagit bolum-kutu yol-notu-karti" aria-label="Koçtan son yol notu">
+          <div className="yol-notu-karti__ust">
+            <div className="donut-karti__kimlik">
+              <span className="ders-etiketi">Koçtan yol notu</span>
+              <span className="donut-karti__yazan">
+                {sonNot.yazan_id ? (profilMap.get(sonNot.yazan_id) ?? 'Koçun') : 'Koçun'}
+              </span>
+              {acilisYeniIdler.has(sonNot.id) && <span className="rozet rozet--yeni">Yeni</span>}
+            </div>
+            <span className="ikincil-yazi sayisal">{zamanMetni(sonNot.olusturma, simdi)}</span>
+          </div>
+          <p className="yol-notu-karti__metin">{sonNot.metin}</p>
+          {donutler.length > 1 && (
+            <a href="#notlar" className="yol-notu-karti__baglanti">
+              Tüm notları gör ({donutler.length}) ↓
+            </a>
+          )}
+        </section>
+      )}
+
+      <section className="optik-kagit bolum-kutu hafta-baslik-kutu" aria-label="Haftalık rota">
         <div className="hafta-gezgin">
           <button
             type="button"
             className="dugme dugme--ikincil dugme--kucuk"
-            onClick={() => setHaftaBasi(onceki => gunEkle(onceki, -7))}
+            onClick={() => haftaDegistir(gunEkle(haftaBasi, -7))}
             aria-label="Önceki hafta"
           >
             ← Önceki
@@ -194,27 +263,110 @@ export function OgrenciProgram() {
           <button
             type="button"
             className="dugme dugme--ikincil dugme--kucuk"
-            onClick={() => setHaftaBasi(onceki => gunEkle(onceki, 7))}
+            onClick={() => haftaDegistir(gunEkle(haftaBasi, 7))}
             aria-label="Sonraki hafta"
           >
             Sonraki →
           </button>
         </div>
 
+        <nav className="haftalik-rota" aria-label="Haftanın 7 durağı">
+          {gunler.map(gun => {
+            const gunGorevleri = gorevByGun.get(gun.tarih) ?? []
+            const gunBiten = gunGorevleri.filter(g => g.tamamlandi !== null).length
+            const offMu = profil?.off_gun === isoHaftaGunu(gun.tarih)
+            const durum =
+              gunGorevleri.length === 0
+                ? offMu
+                  ? 'off'
+                  : 'bos'
+                : gunBiten === gunGorevleri.length
+                  ? 'tamam'
+                  : gunBiten > 0
+                    ? 'kismi'
+                    : 'bekliyor'
+            const seciliMi = !tumHaftaAcik && gun.tarih === aktifGunTarihi
+            const gunNo = gun.gunAy.split(' ')[0] ?? ''
+            return (
+              <button
+                key={gun.tarih}
+                type="button"
+                className={[
+                  'rota-durak',
+                  `rota-durak--${durum}`,
+                  offMu ? 'rota-durak--off' : '',
+                  gun.bugunMu ? 'rota-durak--bugun' : '',
+                  seciliMi ? 'rota-durak--secili' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-pressed={seciliMi}
+                aria-label={`${gun.gunAdi} ${gun.gunAy}${offMu ? ' (Off günü)' : ''}: ${gunBiten}/${gunGorevleri.length} görev`}
+                onClick={() => {
+                  setSeciliTarih(gun.tarih)
+                  setTumHaftaAcik(false)
+                }}
+              >
+                <span className="rota-durak__gun">{gun.gunAdi.slice(0, 3)}</span>
+                <span className="rota-durak__kabarcik" aria-hidden="true">
+                  {durum === 'tamam' ? '✓' : offMu && gunGorevleri.length === 0 ? 'OFF' : gunNo}
+                </span>
+                <span className="rota-durak__sayi sayisal">
+                  {gunGorevleri.length > 0 ? `${gunBiten}/${gunGorevleri.length}` : offMu ? 'Off' : '—'}
+                </span>
+              </button>
+            )
+          })}
+        </nav>
+
         <div className="hafta-ozet-satir">
-          <span className="hafta-ozet-sayi sayisal">
-            {bitenSayisi} / {gorevler.length} görev
-          </span>
-          {haftaBasi !== buHaftaBasi && (
+          <div className="hafta-ilerleme-grup">
+            <span className="hafta-ozet-sayi sayisal">
+              {bitenSayisi} / {gorevler.length} görev
+              {gorevler.length > 0 ? ` (%${haftaYuzde})` : ''}
+            </span>
+          </div>
+          <div className="hafta-ozet-eylemler">
+            <label className="off-gun-secici">
+              <span className="ikincil-yazi">Off günü:</span>
+              <select
+                className="girdi girdi--kucuk"
+                value={profil?.off_gun ?? ''}
+                disabled={offKaydediyor}
+                aria-label="Haftalık off günü"
+                onChange={e => void offGunuKaydet(e.target.value)}
+              >
+                <option value="">Yok</option>
+                {HAFTA_GUN_SECENEKLERI.map(g => (
+                  <option key={g.deger} value={g.deger}>
+                    {g.ad}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="dugme dugme--ikincil dugme--kucuk"
-              onClick={() => setHaftaBasi(buHaftaBasi)}
+              onClick={() => setTumHaftaAcik(v => !v)}
             >
-              Bu haftaya dön
+              {tumHaftaAcik ? 'Seçili güne odaklan' : 'Tüm haftayı gör'}
             </button>
-          )}
+            {haftaBasi !== buHaftaBasi && (
+              <button
+                type="button"
+                className="dugme dugme--ikincil dugme--kucuk"
+                onClick={() => haftaDegistir(buHaftaBasi)}
+              >
+                Bu haftaya dön
+              </button>
+            )}
+          </div>
         </div>
+        {offHata && (
+          <p className="metin-hata" role="alert">
+            {offHata}
+          </p>
+        )}
       </section>
 
       {haftaYukleniyor ? (
@@ -223,8 +375,9 @@ export function OgrenciProgram() {
         <HataKutusu ileti={haftaHata} tekrarDene={() => void haftayiYukle()} />
       ) : (
         <div className="hafta-gunleri">
-          {gunler.map(gun => {
+          {gosterilenGunler.map(gun => {
             const gunGorevleri = gorevByGun.get(gun.tarih) ?? []
+            const offMu = profil?.off_gun === isoHaftaGunu(gun.tarih)
             return (
               <section
                 key={gun.tarih}
@@ -237,6 +390,7 @@ export function OgrenciProgram() {
                       {gun.gunAdi} · {gun.gunAy}
                     </h2>
                     {gun.bugunMu && <span className="ders-etiketi">Bugün</span>}
+                    {offMu && <span className="rozet rozet--off">Off günü</span>}
                   </div>
                   {gunGorevleri.length > 0 && (
                     <span className="ikincil-yazi sayisal">
@@ -247,7 +401,11 @@ export function OgrenciProgram() {
                 </div>
 
                 {gunGorevleri.length === 0 ? (
-                  <p className="program-gun__bos">Görev yok</p>
+                  <p className="program-gun__bos">
+                    {offMu
+                      ? 'Off günün (dinlenme) — zihnini tazele, istersen hafif tekrar yapabilirsin.'
+                      : 'Bu durakta görev yok — dinlenme veya serbest tekrar günü.'}
+                  </p>
                 ) : (
                   <div className="gorev-listesi">
                     {gunGorevleri.map(g => (
@@ -259,6 +417,7 @@ export function OgrenciProgram() {
                         isaretlenebilir
                         isaretleniyor={isaretlenenIdler.has(g.id)}
                         onIsaretle={gorevIsaretle}
+                        onKaydaDok={kaydaDok}
                         hata={gorevHatalari[g.id] ?? null}
                       />
                     ))}

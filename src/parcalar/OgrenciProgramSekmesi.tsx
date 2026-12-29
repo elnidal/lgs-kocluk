@@ -6,11 +6,14 @@ import { bugun, gunEkle } from '../tarih'
 import type { Ders, Donut, Gorev, Konu, Profil, YeniGorev } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
+  HAFTA_GUN_SECENEKLERI,
   haftaAraligiMetni,
   haftaEtiketi,
   haftaGunleri,
   haftaPazartesi,
   hataMetni,
+  isoHaftaGunu,
+  offGunAdi,
   zamanMetni,
 } from '../yardimcilar'
 
@@ -47,7 +50,30 @@ export function OgrenciProgramSekmesi({
   )
 
   const [haftaBasi, setHaftaBasi] = useState(buHaftaBasi)
+  const [offGun, setOffGun] = useState<number | null>(ogrenci.off_gun)
+  const [offKaydediyor, setOffKaydediyor] = useState(false)
+  const [offHata, setOffHata] = useState<string | null>(null)
   const [gorevler, setGorevler] = useState<Gorev[]>([])
+
+  useEffect(() => {
+    setOffGun(ogrenci.off_gun)
+    setOffHata(null)
+  }, [ogrenci.id, ogrenci.off_gun])
+
+  async function offGunuKaydet(deger: string) {
+    if (!yazabilir || offKaydediyor) return
+    const yeniGun = deger ? Number(deger) : null
+    setOffKaydediyor(true)
+    setOffHata(null)
+    try {
+      await veri.offGunBelirle(ogrenci.id, yeniGun)
+      setOffGun(yeniGun)
+    } catch (err) {
+      setOffHata(hataMetni(err, 'Off günü kaydedilemedi.'))
+    } finally {
+      setOffKaydediyor(false)
+    }
+  }
   const [haftaYukleniyor, setHaftaYukleniyor] = useState(true)
   const [haftaHata, setHaftaHata] = useState<string | null>(null)
 
@@ -694,6 +720,29 @@ export function OgrenciProgramSekmesi({
             {bitenSayisi} / {gorevler.length} görev
           </span>
           <div className="satir-dugmeler">
+            {yazabilir ? (
+              <label className="off-gun-secici">
+                <span className="ikincil-yazi">Off günü:</span>
+                <select
+                  className="girdi girdi--kucuk"
+                  value={offGun ?? ''}
+                  disabled={offKaydediyor}
+                  aria-label={`${ogrenci.ad_soyad} off günü`}
+                  onChange={e => void offGunuKaydet(e.target.value)}
+                >
+                  <option value="">Yok</option>
+                  {HAFTA_GUN_SECENEKLERI.map(g => (
+                    <option key={g.deger} value={g.deger}>
+                      {g.ad}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              offGun && (
+                <span className="rozet rozet--off">Off: {offGunAdi(offGun)}</span>
+              )
+            )}
             {haftaBasi !== buHaftaBasi && (
               <button
                 type="button"
@@ -717,6 +766,12 @@ export function OgrenciProgramSekmesi({
             )}
           </div>
         </div>
+
+        {offHata && (
+          <p className="metin-hata" role="alert">
+            {offHata}
+          </p>
+        )}
 
         {kopyaHatasi && (
           <p className="metin-hata" role="alert">
@@ -792,6 +847,9 @@ export function OgrenciProgramSekmesi({
                       {gun.gunAdi} · {gun.gunAy}
                     </h2>
                     {gun.bugunMu && <span className="ders-etiketi">Bugün</span>}
+                    {offGun === isoHaftaGunu(gun.tarih) && (
+                      <span className="rozet rozet--off">Off günü</span>
+                    )}
                   </div>
                   {yazabilir && (
                     <button

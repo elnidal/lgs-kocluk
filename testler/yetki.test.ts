@@ -62,9 +62,12 @@ describe('öğrenci', () => {
     for (const g of ['ogrenci_ozet', 'ogrenci_analiz'])
       expect((await olarak(A, `select ogrenci_id from ${g}`)).map(x => x.ogrenci_id)).toEqual([A])
   })
-  test('profilde yalnız kendini ve koçunu görür', async () => {
+  test('profilde yalnız kendini görür, koçun yalnız adını alır', async () => {
     const r = await olarak(A, 'select id from profiller order by id')
-    expect(r.map(x => x.id)).toEqual([KOC1, A])
+    expect(r.map(x => x.id)).toEqual([A])
+    expect(await olarak(A, 'select koc_adim() as ad')).toEqual([{ ad: 'Koç Bir' }])
+    expect(await olarak(KOC1, 'select koc_adim() as ad')).toEqual([{ ad: null }])
+    await expect(olarak(null, 'select koc_adim()')).rejects.toThrow(/permission denied/)
   })
   test('kendi kaydını girer, düzeltir, siler', async () => {
     const [{ id: k }] = await olarak(B, kayit(B))
@@ -130,17 +133,24 @@ describe('öğretmen', () => {
 })
 
 describe('yönetici ve dışarısı', () => {
-  test('hesap işlevi varsayılan izin olmadan da profil okur ve ekler', async () => {
-    const r = await db.query<any>(`select has_table_privilege('service_role','public.profiller','select') s, has_table_privilege('service_role','public.profiller','insert') i`)
-    expect(r.rows).toEqual([{ s: true, i: true }])
+  test('hesap işlevi varsayılan izin olmadan da profil okur, ekler ve aktif günceller', async () => {
+    const r = await db.query<any>(`select
+      has_table_privilege('service_role','public.profiller','select') s,
+      has_table_privilege('service_role','public.profiller','insert') i,
+      has_column_privilege('service_role','public.profiller','aktif','update') sa,
+      has_column_privilege('authenticated','public.profiller','aktif','update') aa`)
+    expect(r.rows).toEqual([{ s: true, i: true, sa: true, aa: false }])
   })
-  test('yönetici koç atar ama öğrenciyi koç yapamaz, kendini kapatamaz, rol yükseltemez', async () => {
+  test('yönetici koç atar ama öğrenciyi koç yapamaz, doğrudan aktif değiştiremez, rol yükseltemez', async () => {
     expect(await olarak(YON, `update profiller set koc_id = '${KOC1}' where id = '${B}' returning id`)).toHaveLength(1)
     await expect(olarak(YON, `update profiller set koc_id = '${A}' where id = '${B}'`)).rejects.toThrow()
     await expect(olarak(YON, `update profiller set aktif = false where id = '${YON}'`)).rejects.toThrow()
+    await expect(olarak(YON, `update profiller set aktif = false where id = '${B}'`)).rejects.toThrow()
     await expect(olarak(YON, `update profiller set rol = 'yonetici' where id = '${B}'`)).rejects.toThrow()
   })
-  test('kapalı hesap veri görmez, kayıt giremez', async () => {
+  test('kapalı hesap kendi profilini bile görmez, kayıt giremez', async () => {
+    expect(await olarak(KAPALI, 'select * from profiller')).toEqual([])
+    expect(await olarak(KAPALI, 'select koc_adim() as ad')).toEqual([{ ad: null }])
     expect(await olarak(KAPALI, 'select * from calisma_kayitlari')).toEqual([])
     await expect(olarak(KAPALI, kayit(KAPALI))).rejects.toThrow()
   })
@@ -194,8 +204,18 @@ describe('görev ve dönüt', () => {
     expect((await olarak(KOC1, `select okundu from donutler where id = ${d}`))[0].okundu).not.toBeNull()
   })
   test('giriş yapmayan okuyamaz ve işlev çağıramaz', async () => {
-    for (const sql of ['select * from gorevler', 'select * from donutler', `select gorev_isaretle(${g}, true)`, `select donut_okundu(${d})`])
+    for (const sql of ['select * from gorevler', 'select * from donutler', `select gorev_isaretle(${g}, true)`, `select donut_okundu(${d})`, `select off_gun_belirle('${A}', 7)`])
       await expect(olarak(null, sql)).rejects.toThrow(/permission denied/)
+  })
+  test('off günü: öğrenci kendi için, koç kendi öğrencisi için, yönetici herkes için ayarlar', async () => {
+    expect(await olarak(A, `select off_gun_belirle('${A}', 7) as t`)).toEqual([{ t: true }])
+    expect((await olarak(A, `select off_gun from profiller where id = '${A}'`))[0].off_gun).toBe(7)
+    expect(await olarak(A, `select off_gun_belirle('${B}', 6) as t`)).toEqual([{ t: false }])
+    expect(await olarak(KOC1, `select off_gun_belirle('${A}', 6) as t`)).toEqual([{ t: true }])
+    expect(await olarak(KOC1, `select off_gun_belirle('${B}', 6) as t`)).toEqual([{ t: false }])
+    expect(await olarak(YON, `select off_gun_belirle('${B}', null) as t`)).toEqual([{ t: true }])
+    expect(await olarak(KAPALI, `select off_gun_belirle('${KAPALI}', 7) as t`)).toEqual([{ t: false }])
+    await expect(olarak(A, `select off_gun_belirle('${A}', 8)`)).rejects.toThrow()
   })
 })
 

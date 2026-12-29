@@ -318,6 +318,7 @@ export function demoKaynagi(): VeriKaynagi {
       rol: 'yonetici',
       koc_id: null,
       aktif: true,
+      off_gun: null,
     },
   ]
 
@@ -329,6 +330,7 @@ export function demoKaynagi(): VeriKaynagi {
       rol: 'ogretmen',
       koc_id: null,
       aktif: true,
+      off_gun: null,
     })
   }
 
@@ -340,6 +342,7 @@ export function demoKaynagi(): VeriKaynagi {
       rol: 'ogrenci',
       koc_id: kocIdBelirle(i),
       aktif: true,
+      off_gun: i % 3 === 0 ? null : i % 2 === 0 ? 6 : 7,
     })
   }
 
@@ -1464,9 +1467,15 @@ export function demoKaynagi(): VeriKaynagi {
     async profiller() {
       const ben = aktifKullanici()
       return profilListesi
-        .filter(p => p.id === ben.id || p.id === ben.koc_id || personelMi(ben))
+        .filter(p => p.id === ben.id || personelMi(ben))
         .sort((a, b) => a.ad_soyad.localeCompare(b.ad_soyad, 'tr'))
         .map(p => ({ ...p }))
+    },
+
+    async kocAdim() {
+      const ben = aktifKullanici()
+      if (!ben.koc_id) return null
+      return profilListesi.find(p => p.id === ben.koc_id)?.ad_soyad ?? null
     },
 
     async profilGuncelle(id, d) {
@@ -1477,9 +1486,6 @@ export function demoKaynagi(): VeriKaynagi {
       const hedef = profilListesi.find(p => p.id === id)
       if (!hedef) {
         throw new Error('Kayıt değiştirilemedi. 7 günden eski kayıtlar kilitlidir.')
-      }
-      if (id === ben.id && d.aktif === false) {
-        throw new Error('Kendi hesabını kapatamazsın.')
       }
       if (d.ad_soyad !== undefined) {
         const temiz = d.ad_soyad.trim()
@@ -1500,7 +1506,38 @@ export function demoKaynagi(): VeriKaynagi {
       }
       if (d.ad_soyad !== undefined) hedef.ad_soyad = d.ad_soyad.trim()
       if (d.koc_id !== undefined) hedef.koc_id = d.koc_id
-      if (d.aktif !== undefined) hedef.aktif = d.aktif
+    },
+
+    async offGunBelirle(ogrenciId, gun) {
+      const ben = aktifKullanici()
+      if (gun !== null && (!Number.isInteger(gun) || gun < 1 || gun > 7)) {
+        throw new Error('Off günü 1 ile 7 arasında olmalı.')
+      }
+      const hedef = profilListesi.find(p => p.id === ogrenciId && p.rol === 'ogrenci' && p.aktif)
+      const izinli =
+        hedef &&
+        (ben.rol === 'yonetici' ||
+          (ben.rol === 'ogretmen' && hedef.koc_id === ben.id) ||
+          (ben.rol === 'ogrenci' && hedef.id === ben.id))
+      if (!izinli) {
+        throw new Error('Off günü kaydedilemedi. Bu öğrenci için yetkin olmayabilir.')
+      }
+      hedef.off_gun = gun
+    },
+
+    async hesapDurumuDegistir(id, aktif) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'yonetici') {
+        throw new Error('Bu işlem yalnız yöneticinin.')
+      }
+      if (id === ben.id && !aktif) {
+        throw new Error('Kendi hesabını kapatamazsın.')
+      }
+      const hedef = profilListesi.find(p => p.id === id)
+      if (!hedef) {
+        throw new Error('Hesap durumu değiştirilemedi.')
+      }
+      hedef.aktif = aktif
     },
 
     async hesapOlustur(h: YeniHesap) {
@@ -1543,6 +1580,7 @@ export function demoKaynagi(): VeriKaynagi {
         rol: h.rol,
         koc_id: kocId,
         aktif: true,
+        off_gun: null,
       })
       sifreler.set(yeniId, h.sifre)
     },

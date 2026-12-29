@@ -428,3 +428,24 @@ export function netMetni(net: number): string {
   const yuvarlak = Math.round(net * 100) / 100
   return (yuvarlak === 0 ? 0 : yuvarlak).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 }
+
+export const HAFTA_GUN_SECENEKLERI = [
+  { deger: 1, kisa: 'Pzt', ad: 'Pazartesi' },
+  { deger: 2, kisa: 'Sal', ad: 'Salı' },
+  { deger: 3, kisa: 'Çar', ad: 'Çarşamba' },
+  { deger: 4, kisa: 'Per', ad: 'Perşembe' },
+  { deger: 5, kisa: 'Cum', ad: 'Cuma' },
+  { deger: 6, kisa: 'Cmt', ad: 'Cumartesi' },
+  { deger: 7, kisa: 'Paz', ad: 'Pazar' },
+] as const
+
+/** 'YYYY-AA-GG' tarihinin ISO hafta günü: 1 = Pazartesi .. 7 = Pazar. */
+export function isoHaftaGunu(tarih: string): number {
+  const g = new Date(`${tarih}T00:00:00Z`).getUTCDay()
+  return g === 0 ? 7 : g
+}
+
+export function offGunAdi(gun: number | null | undefined): string | null {
+  if (!gun) return null
+  return HAFTA_GUN_SECENEKLERI.find(x => x.deger === gun)?.ad ?? null
+}

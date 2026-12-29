@@ -11,6 +11,7 @@ import { useOturum } from '../veri/baglam'
 import {
   gorevTarihEtiketi,
   hataMetni,
+  isoHaftaGunu,
   lgsKalanGun,
   motivasyonCumlesi,
   puanBicimle,
@@ -181,7 +182,10 @@ export function OgrenciBugun() {
     .sort((a, b) => b.tarih.localeCompare(a.tarih) || a.id - b.id)
   const kalanBekleyenSayisi = bekleyenGorevler.filter(g => g.tamamlandi === null).length
 
-  const hatirlatma = kayitHatirlatmasi(kayitlar.map(k => k.tarih), simdi, turkiyeSaati())
+  const bugunOffMu = profil?.off_gun === isoHaftaGunu(simdi)
+  const hamHatirlatma = kayitHatirlatmasi(kayitlar.map(k => k.tarih), simdi, turkiyeSaati())
+  const hatirlatma =
+    hamHatirlatma && !(bugunOffMu && hamHatirlatma.tarih === simdi) ? hamHatirlatma : null
 
   const kalanGun = lgsKalanGun(simdi)
   const hedefMetni =
@@ -209,6 +213,18 @@ export function OgrenciBugun() {
             {okunmamisDonutSayisi > 1 ? `${okunmamisDonutSayisi} yeni · Oku →` : 'Oku →'}
           </span>
         </Link>
+      )}
+
+      {bugunOffMu && (
+        <div className="off-gun-serit" role="status">
+          <span>
+            <strong>Bugün off (dinlenme) günün.</strong> Zihnini tazele; istersen hafif tekrar
+            yapabilirsin.
+          </span>
+          <Link to="/program" className="off-gun-serit__baglanti">
+            Değiştir →
+          </Link>
+        </div>
       )}
 
       {hatirlatma && (

@@ -4030,3 +4030,477 @@ h3,
     border-bottom: 1px solid #666666;
   }
 }
+
+/* ===== Haftalık Rota & Koçtan Yol Notu (/program) ===== */
+.yol-notu-karti {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 4px solid var(--gul);
+}
+
+.yol-notu-karti__ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.yol-notu-karti__metin {
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.yol-notu-karti__baglanti {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.haftalik-rota {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 0 4px;
+}
+
+.haftalik-rota::before {
+  content: '';
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 42px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--cizgi) 0 6px, transparent 6px 10px);
+  z-index: 0;
+}
+
+.rota-durak {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 2px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  min-height: 44px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.rota-durak:hover {
+  background: var(--zemin);
+}
+
+.rota-durak--secili {
+  background: var(--zemin);
+  border-color: var(--gul);
+}
+
+.rota-durak__gun {
+  font-family: var(--form-yazi);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ikincil);
+}
+
+.rota-durak--bugun .rota-durak__gun,
+.rota-durak--secili .rota-durak__gun {
+  color: var(--gul);
+}
+
+.rota-durak__kabarcik {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--form-yazi);
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--kagit);
+  border: 2px solid var(--cizgi);
+  color: var(--kursun);
+}
+
+.rota-durak--bos .rota-durak__kabarcik {
+  border-style: dashed;
+  color: var(--ikincil);
+}
+
+.rota-durak--kismi .rota-durak__kabarcik {
+  border-color: var(--gul);
+  background: var(--acik-gul);
+  color: var(--gul-koyu);
+}
+
+.rota-durak--tamam .rota-durak__kabarcik {
+  border-color: var(--kursun);
+  background: var(--karalama), var(--kursun);
+  color: var(--kagit);
+}
+
+.rota-durak--bugun .rota-durak__kabarcik {
+  box-shadow: 0 0 0 3px var(--acik-gul);
+  border-color: var(--gul);
+}
+
+.rota-durak__sayi {
+  font-size: 12px;
+  color: var(--ikincil);
+}
+
+.hafta-ozet-eylemler {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ===== LGS Yolculuk Haritası (/gelisim) ===== */
+.yolculuk-karti {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.yolculuk-ust {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.yolculuk-sayac {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.yolculuk-sayac__gun {
+  font-family: var(--form-yazi);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gul);
+  line-height: 1.1;
+}
+
+.yolculuk-iz {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--zemin);
+  border: 1px solid var(--cizgi);
+  overflow: hidden;
+}
+
+.yolculuk-iz__dolu {
+  height: 100%;
+  background: var(--karalama), var(--gul);
+  border-radius: 999px;
+}
+
+.yolculuk-duraklar {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.yol-durak {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 10px;
+  background: var(--kagit);
+}
+
+.yol-durak--gecmis {
+  background: var(--zemin);
+}
+
+.yol-durak--simdi {
+  border-color: var(--gul);
+  box-shadow: 0 0 0 2px var(--acik-gul);
+}
+
+.yol-durak--siradaki {
+  border-style: dashed;
+}
+
+.yol-durak--hedef {
+  border-color: var(--kursun);
+  background: var(--zemin);
+}
+
+.yol-durak__isaret {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--form-yazi);
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid var(--cizgi);
+  background: var(--kagit);
+  color: var(--kursun);
+}
+
+.yol-durak--gecmis .yol-durak__isaret {
+  border-color: var(--kursun);
+  background: var(--karalama), var(--kursun);
+  color: var(--kagit);
+}
+
+.yol-durak--simdi .yol-durak__isaret {
+  border-color: var(--gul);
+  background: var(--gul);
+  color: var(--kagit);
+}
+
+.yol-durak--hedef .yol-durak__isaret {
+  border-color: var(--gul);
+  background: var(--acik-gul);
+  color: var(--gul-koyu);
+}
+
+.yol-durak__govde {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.yol-durak__etiket {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ikincil);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.yol-durak--simdi .yol-durak__etiket {
+  color: var(--gul);
+}
+
+.yol-durak__baslik {
+  font-family: var(--form-yazi);
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--kursun);
+}
+
+.yol-durak__alt {
+  font-size: 13px;
+  color: var(--ikincil);
+}
+
+/* ===== Konu Haritası / Kazanım Kartları (/gelisim) ===== */
+.ders-secici-satir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.ders-hap {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cizgi);
+  background: var(--kagit);
+  color: var(--kursun);
+  font-family: var(--form-yazi);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.ders-hap--secili {
+  border-color: var(--gul);
+  background: var(--gul);
+  color: var(--kagit);
+}
+
+.konu-harita-izgara {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.kh-kart {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 10px;
+  background: var(--kagit);
+}
+
+.kh-kart--bos {
+  border-style: dashed;
+  background: var(--zemin);
+  opacity: 0.85;
+}
+
+.kh-kart--tekrar {
+  border-color: var(--sari-yazi);
+  background: var(--sari-zemin);
+}
+
+.kh-kart--saglam {
+  border-color: var(--kursun);
+}
+
+.kh-kart__ust {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.kh-kart__kabarcik {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cizgi);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--kagit);
+}
+
+.kh-kart--saglam .kh-kart__kabarcik {
+  border-color: var(--kursun);
+  background: var(--karalama), var(--kursun);
+  color: var(--kagit);
+}
+
+.kh-kart--tekrar .kh-kart__kabarcik {
+  border-color: var(--sari-yazi);
+  color: var(--sari-yazi);
+}
+
+.kh-kart--suruyor .kh-kart__kabarcik {
+  border-color: var(--gul);
+  color: var(--gul);
+}
+
+.kh-kart__durum {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ikincil);
+}
+
+.kh-kart--tekrar .kh-kart__durum {
+  color: var(--sari-yazi);
+}
+
+.kh-kart--saglam .kh-kart__durum {
+  color: var(--kursun);
+}
+
+.kh-kart__ad {
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--kursun);
+}
+
+.kh-kart__alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .haftalik-rota {
+    gap: 2px;
+  }
+
+  .rota-durak__kabarcik {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .yolculuk-sayac {
+    align-items: flex-start;
+  }
+
+  .konu-harita-izgara {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== Off Günü (Dinlenme Günü) ===== */
+.off-gun-secici {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.girdi--kucuk {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.rozet--off {
+  background: var(--zemin);
+  color: var(--ikincil);
+  border: 1px dashed var(--cizgi);
+}
+
+.rota-durak--off .rota-durak__kabarcik {
+  border-style: dashed;
+  border-color: var(--ikincil);
+  background: var(--zemin);
+  color: var(--ikincil);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.off-gun-serit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--cizgi);
+  background: var(--kagit);
+  font-size: 14px;
+}
+
+.off-gun-serit__baglanti {
+  font-weight: 600;
+  white-space: nowrap;
+}

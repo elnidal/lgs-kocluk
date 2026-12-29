@@ -1,6 +1,6 @@
 // Ekranlar veriye yalnız bu sözleşme üzerinden ulaşır.
 export type Rol = 'ogrenci' | 'ogretmen' | 'yonetici'
-export interface Profil { id: string; ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; aktif: boolean }
+export interface Profil { id: string; ad_soyad: string; kullanici_adi: string; rol: Rol; koc_id: string | null; aktif: boolean; off_gun: number | null }
 /** deneme_soru: LGS'deki soru sayısı (20 ya da 10). */
 export interface Ders { id: number; ad: string; sira: number; deneme_soru: number | null }
 export interface Konu { id: number; ders_id: number; ad: string; sira: number }
@@ -29,7 +29,7 @@ export interface AnalizGirdisi {
   son14_dk: number
   /** Hiç çalışılmamış ders listede yoktur. */
   dersler: { ders_id: number; son: string }[]
-  /** Son 60 günde en az 40 soru çözülen konular. */
+  /** Son 60 günde soru çözülen konular. */
   konular: { ders_id: number; konu_id: number; soru: number; dogru: number }[]
   /** Bütün derslerin girildiği son 6 deneme, yeniden eskiye. */
   denemeler: { tarih: string; dogru: number; yanlis: number }[]
@@ -96,7 +96,12 @@ export interface VeriKaynagi {
   /** Görülebilen her etkin öğrenci için bir satır. */
   analizler(): Promise<AnalizGirdisi[]>
   profiller(): Promise<Profil[]>
-  profilGuncelle(id: string, d: Partial<Pick<Profil, 'ad_soyad' | 'koc_id' | 'aktif'>>): Promise<void>
+  /** Öğrencinin kendi koçunun yalnız adı; koç yoksa null. */
+  kocAdim(): Promise<string | null>
+  profilGuncelle(id: string, d: Partial<Pick<Profil, 'ad_soyad' | 'koc_id'>>): Promise<void>
+  /** Haftalık dinlenme (off) günü: 1 = Pazartesi .. 7 = Pazar, null = yok. Öğrenci kendi için, koç kendi öğrencisi için, yönetici herkes için ayarlar. */
+  offGunBelirle(ogrenciId: string, gun: number | null): Promise<void>
+  hesapDurumuDegistir(id: string, aktif: boolean): Promise<void>
   hesapOlustur(h: YeniHesap): Promise<void>
   sifreSifirla(id: string, sifre: string): Promise<void>
 }

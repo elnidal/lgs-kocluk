@@ -181,7 +181,7 @@ export function YoneticiHesaplar() {
     setIslemHatasi(null)
     try {
       const yeniDurum = !hedef.aktif
-      await veri.profilGuncelle(hedef.id, { aktif: yeniDurum })
+      await veri.hesapDurumuDegistir(hedef.id, yeniDurum)
       setProfiller(onceki =>
         onceki.map(p => (p.id === hedef.id ? { ...p, aktif: yeniDurum } : p)),
       )

@@ -10,6 +10,7 @@ export interface GorevSatiriProps {
   isaretlenebilir?: boolean
   isaretleniyor?: boolean
   onIsaretle?: (gorev: Gorev, bitti: boolean) => void
+  onKaydaDok?: (gorev: Gorev) => void
   duzenlenebilir?: boolean
   onDuzenle?: (gorev: Gorev) => void
   silOnayAcik?: boolean
@@ -48,6 +49,7 @@ export function GorevSatiri({
   isaretlenebilir = false,
   isaretleniyor = false,
   onIsaretle,
+  onKaydaDok,
   duzenlenebilir = false,
   onDuzenle,
   silOnayAcik = false,
@@ -143,6 +145,18 @@ export function GorevSatiri({
           )}
         </div>
       </div>
+
+      {onKaydaDok && gorev.ders_id !== null && (
+        <div className="gorev-satiri__eylemler">
+          <button
+            type="button"
+            className="dugme dugme--ikincil dugme--kucuk"
+            onClick={() => onKaydaDok(gorev)}
+          >
+            Kayda dök →
+          </button>
+        </div>
+      )}
 
       {duzenlenebilir && (onDuzenle || onSilBaslat) && (
         <div className="gorev-satiri__eylemler">

@@ -139,7 +139,6 @@ export function analizGirdisi(
     son14_dogru: son14.reduce((t, k) => t + k.dogru, 0),
     dersler: [...sonGun].map(([ders_id, son]) => ({ ders_id, son })).sort((x, y) => x.ders_id - y.ders_id),
     konular: konuTablosu(kayitlar.filter(k => k.tarih > gunEkle(simdi, -60)))
-      .filter(k => k.soru >= ESIK.zayifKonuSoru)
       .map(({ ders_id, konu_id, soru, dogru }) => ({ ders_id, konu_id, soru, dogru }))
       .sort((x, y) => x.ders_id - y.ders_id || x.konu_id - y.konu_id),
     denemeler: sirali.filter(d => d.sonuclar.length === dersSayisi).slice(0, 6).map(d => ({

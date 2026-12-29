@@ -26,9 +26,8 @@ export function Hesabim() {
     setBilgiYukleniyor(true)
     setBilgiHatasi(null)
     try {
-      const liste = await veri.profiller()
-      const koc = liste.find(p => p.id === profil.koc_id)
-      setKocAdi(koc ? koc.ad_soyad : null)
+      const ad = await veri.kocAdim()
+      setKocAdi(ad)
     } catch (err) {
       setBilgiHatasi(hataMetni(err, 'Koç bilgisi alınamadı.'))
     } finally {

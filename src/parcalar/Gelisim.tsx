@@ -10,7 +10,7 @@ import {
 } from '../analiz'
 import type { Toplam } from '../analiz'
 import { bugun, gunEkle } from '../tarih'
-import type { Deneme, Ders, Kayit, Konu } from '../veri/arayuz'
+import type { Deneme, Ders, Hedef, Kayit, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   haftaPazartesi,
@@ -22,6 +22,8 @@ import {
   tarihKisaYil,
 } from '../yardimcilar'
 import { BosDurum, HataKutusu, Yukleniyor } from './Durumlar'
+import { KonuHaritasi } from './KonuHaritasi'
+import { YolculukHaritasi } from './YolculukHaritasi'
 
 const AY_KISA = [
   'Oca',
@@ -1118,6 +1120,7 @@ export function Gelisim({ ogrenciId }: { ogrenciId: string }) {
   const [denemeler, setDenemeler] = useState<Deneme[]>([])
   const [dersler, setDersler] = useState<Ders[]>([])
   const [konular, setKonular] = useState<Konu[]>([])
+  const [hedef, setHedef] = useState<Hedef | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -1131,17 +1134,19 @@ export function Gelisim({ ogrenciId }: { ogrenciId: string }) {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [ka, dn, d, k] = await Promise.all([
+      const [ka, dn, d, k, hf] = await Promise.all([
         veri.kayitlar(ogrenciId, baslangic),
         veri.denemeler(ogrenciId),
         veri.dersler(),
         veri.konular(),
+        veri.hedef(ogrenciId).catch(() => null),
       ])
       if (istek !== istekRef.current) return
       setKayitlar(ka)
       setDenemeler(dn)
       setDersler(d)
       setKonular(k)
+      setHedef(hf)
     } catch (err) {
       if (istek === istekRef.current) {
         setHata(hataMetni(err, 'Gelişim verileri yüklenemedi.'))
@@ -1171,6 +1176,14 @@ export function Gelisim({ ogrenciId }: { ogrenciId: string }) {
 
   return (
     <div key={ogrenciId} className="sayfa-yigin">
+      <YolculukHaritasi
+        kayitlar={kayitlar}
+        denemeler={denemeler}
+        dersler={dersler}
+        hedef={hedef}
+        simdi={simdi}
+      />
+
       <div className="gelisim-ikili-izgara">
         <HaftalikSutunGrafik
           baslik="Haftalık soru"
@@ -1201,6 +1214,8 @@ export function Gelisim({ ogrenciId }: { ogrenciId: string }) {
       <DersDagilimiGrafik kayitlar={kayitlar} dersler={dersler} />
 
       <DenemeNetleriGrafik denemeler={denemeler} dersler={dersler} />
+
+      <KonuHaritasi kayitlar={kayitlar} dersler={dersler} konular={konular} />
 
       <KonuDogruluguBolumu kayitlar={kayitlar} dersler={dersler} konular={konular} />
     </div>
