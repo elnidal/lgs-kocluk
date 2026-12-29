@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { DEMO } from '../ayar'
@@ -16,6 +17,34 @@ export function DemoSeridi() {
     <div className="demo-seridi" role="note">
       Deneme sürümü: veriler uydurma · <a href="/giris?gercek">Gerçek siteye geç</a>
     </div>
+  )
+}
+
+function TemaDugmesi() {
+  const [koyu, setKoyu] = useState(() => document.documentElement.dataset.tema === 'koyu')
+
+  useEffect(() => {
+    if (koyu) {
+      document.documentElement.dataset.tema = 'koyu'
+      localStorage.setItem('lgs_tema', 'koyu')
+    } else {
+      delete document.documentElement.dataset.tema
+      localStorage.setItem('lgs_tema', 'acik')
+    }
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', koyu ? '#080E17' : '#15803D')
+  }, [koyu])
+
+  return (
+    <button
+      type="button"
+      className="tema-dugme"
+      onClick={() => setKoyu(v => !v)}
+      aria-label={koyu ? 'Açık optik temaya geç' : 'Koyu Gopuk temasına geç'}
+      title={koyu ? 'Açık Optik tema' : 'Koyu Gopuk tema'}
+    >
+      <span aria-hidden="true">{koyu ? '☀' : '☾'}</span>
+    </button>
   )
 }
 
@@ -129,26 +158,29 @@ export function Cerceve({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          {profil.rol === 'ogrenci' ? (
-            <Link
-              to="/hesabim"
-              className={
-                pathname === '/hesabim'
-                  ? 'ust-kullanici ust-kullanici--baglanti ust-kullanici--aktif'
-                  : 'ust-kullanici ust-kullanici--baglanti'
-              }
-              aria-label="Hesabım"
-              aria-current={pathname === '/hesabim' ? 'page' : undefined}
-            >
-              <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
-              <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
-            </Link>
-          ) : (
-            <div className="ust-kullanici">
-              <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
-              <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
-            </div>
-          )}
+          <div className="ust-sag-grup">
+            <TemaDugmesi />
+            {profil.rol === 'ogrenci' ? (
+              <Link
+                to="/hesabim"
+                className={
+                  pathname === '/hesabim'
+                    ? 'ust-kullanici ust-kullanici--baglanti ust-kullanici--aktif'
+                    : 'ust-kullanici ust-kullanici--baglanti'
+                }
+                aria-label="Hesabım"
+                aria-current={pathname === '/hesabim' ? 'page' : undefined}
+              >
+                <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
+                <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
+              </Link>
+            ) : (
+              <div className="ust-kullanici">
+                <span className="ust-kullanici__ad">{profil.ad_soyad}</span>
+                <span className="ust-kullanici__rol">{rolAdi(profil.rol)}</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

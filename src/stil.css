@@ -1,16 +1,16 @@
 :root {
   --kagit: #FFFFFF;
-  --zemin: #FBF5F6;
-  --gul: #B3264A;
-  --gul-koyu: #8F1D3A;
-  --acik-gul: #F3D9DF;
-  --kursun: #2B2D33;
-  --ikincil: #62656E;
+  --zemin: #F6F8FA;
+  --gul: #15803D;
+  --gul-koyu: #166534;
+  --acik-gul: #DCFCE7;
+  --kursun: #1E293B;
+  --ikincil: #64748B;
   --sari-yazi: #8A5A00;
   --sari-zemin: #FFF1CC;
-  --kirmizi-yazi: #A11212;
-  --kirmizi-zemin: #FDE3E3;
-  --cizgi: #E8CCD3;
+  --kirmizi-yazi: #B91C1C;
+  --kirmizi-zemin: #FEE2E2;
+  --cizgi: #DCE3EC;
   --form-yazi: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   /* Kurşun kalem karalaması: çapraz çizgi izleri. Rengi altındaki --kursun verir. */
   --karalama: repeating-linear-gradient(128deg, rgba(255, 255, 255, 0.13) 0 0.8px, transparent 0.8px 2px, rgba(0, 0, 0, 0.16) 2px 2.8px, transparent 2.8px 3.6px);
@@ -4503,4 +4503,112 @@ h3,
 .off-gun-serit__baglanti {
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* ===== Tema Düğmesi ve Koyu Gopuk Teması ===== */
+.ust-sag-grup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tema-dugme {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cizgi);
+  background: var(--kagit);
+  color: var(--kursun);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tema-dugme:hover {
+  border-color: var(--gul);
+}
+
+html[data-tema="koyu"] {
+  --kagit: #101928;
+  --zemin: #080E17;
+  --gul: #84CC16;
+  --gul-koyu: #A3E635;
+  --acik-gul: rgba(132, 204, 22, 0.16);
+  --kursun: #F1F5F9;
+  --ikincil: #94A3B8;
+  --sari-yazi: #FCD34D;
+  --sari-zemin: rgba(251, 191, 36, 0.14);
+  --kirmizi-yazi: #FCA5A5;
+  --kirmizi-zemin: rgba(239, 68, 68, 0.16);
+  --cizgi: rgba(255, 255, 255, 0.12);
+  --karalama: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.1));
+  --hiza: repeating-linear-gradient(90deg, rgba(163, 230, 53, 0.45) 0 5px, transparent 5px 16px);
+  color-scheme: dark;
+}
+
+html[data-tema="koyu"] body {
+  background-image:
+    radial-gradient(circle at 12% 4%, rgba(132, 204, 22, 0.14), transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(34, 197, 94, 0.08), transparent 40%);
+  background-attachment: fixed;
+}
+
+html[data-tema="koyu"] .dugme--ana,
+html[data-tema="koyu"] .ders-hap--secili,
+html[data-tema="koyu"] .yol-durak--simdi .yol-durak__isaret {
+  color: #081006;
+}
+
+html[data-tema="koyu"] .rota-durak--tamam .rota-durak__kabarcik,
+html[data-tema="koyu"] .yol-durak--gecmis .yol-durak__isaret,
+html[data-tema="koyu"] .kh-kart--saglam .kh-kart__kabarcik,
+html[data-tema="koyu"] .gorev-kabarcik--dolu {
+  background: var(--gul);
+  border-color: var(--gul);
+  color: #081006;
+}
+
+html[data-tema="koyu"] .girdi,
+html[data-tema="koyu"] select.girdi {
+  background-color: #0B1320;
+  color: #F1F5F9;
+}
+
+html[data-tema="koyu"] .ust-cubuk,
+html[data-tema="koyu"] .alt-menu {
+  background-color: rgba(11, 18, 30, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+html[data-tema="koyu"] .demo-seridi {
+  background: rgba(251, 191, 36, 0.15);
+  color: #FDE68A;
+  border-bottom-color: rgba(251, 191, 36, 0.28);
+}
+
+@media print {
+  html[data-tema="koyu"] {
+    --kagit: #FFFFFF;
+    --zemin: #F6F8FA;
+    --gul: #15803D;
+    --gul-koyu: #166534;
+    --acik-gul: #DCFCE7;
+    --kursun: #1E293B;
+    --ikincil: #64748B;
+    --sari-yazi: #8A5A00;
+    --sari-zemin: #FFF1CC;
+    --kirmizi-yazi: #B91C1C;
+    --kirmizi-zemin: #FEE2E2;
+    --cizgi: #DCE3EC;
+    color-scheme: light;
+  }
+
+  html[data-tema="koyu"] body {
+    background-image: none;
+  }
 }

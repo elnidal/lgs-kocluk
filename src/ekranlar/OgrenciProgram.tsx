@@ -307,7 +307,9 @@ export function OgrenciProgram() {
                   setTumHaftaAcik(false)
                 }}
               >
-                <span className="rota-durak__gun">{gun.gunAdi.slice(0, 3)}</span>
+                <span className="rota-durak__gun">
+                  {HAFTA_GUN_SECENEKLERI[isoHaftaGunu(gun.tarih) - 1]?.kisa ?? gun.gunAdi.slice(0, 3)}
+                </span>
                 <span className="rota-durak__kabarcik" aria-hidden="true">
                   {durum === 'tamam' ? '✓' : offMu && gunGorevleri.length === 0 ? 'OFF' : gunNo}
                 </span>
