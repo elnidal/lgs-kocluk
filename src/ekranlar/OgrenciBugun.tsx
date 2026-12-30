@@ -5,6 +5,7 @@ import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
+import { OkulSinaviKarti } from '../parcalar/OkulSinaviKarti'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { kayitHatirlatmasi, turkiyeSaati } from '../hatirlatma'
 import { acilisSozu, sonGosterilenSoz } from '../sozler'
@@ -46,6 +47,8 @@ export function OgrenciBugun() {
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
   const [bugunRutin, setBugunRutin] = useState<GunlukRutin | null>(null)
+  const [okulSinaviAcik, setOkulSinaviAcik] = useState(false)
+  const [okulSinaviMesaj, setOkulSinaviMesaj] = useState<string | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -244,9 +247,40 @@ export function OgrenciBugun() {
           <Link to="/ekle" className="dugme dugme--ana">
             + Çalışma ekle
           </Link>
+          <button
+            type="button"
+            className="dugme dugme--ikincil"
+            aria-expanded={okulSinaviAcik}
+            onClick={() => {
+              setOkulSinaviAcik(v => !v)
+              setOkulSinaviMesaj(null)
+            }}
+          >
+            Okul sınavına çalıştım
+          </button>
           <AnaEkranaEkle kompakt />
         </div>
       </section>
+
+      {okulSinaviMesaj && !okulSinaviAcik && (
+        <p className="bilgi-kutusu" role="status">
+          {okulSinaviMesaj}
+        </p>
+      )}
+
+      {okulSinaviAcik && (
+        <OkulSinaviKarti
+          tarih={simdi}
+          dersler={dersler}
+          konular={konular}
+          onKaydet={async k => {
+            await veri.kayitEkle(k)
+            setOkulSinaviMesaj('Okul sınavı çalışman kaydedildi — serin devam ediyor!')
+            await yukle()
+          }}
+          onKapat={() => setOkulSinaviAcik(false)}
+        />
+      )}
 
       <figure className="acilis-soz-karti" aria-label="Motivasyon sözü">
         <p className="acilis-soz-karti__metin">“{soz}”</p>
