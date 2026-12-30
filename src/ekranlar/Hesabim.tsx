@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { AnaEkranaEkle } from '../parcalar/AnaEkranaEkle'
 import { HataKutusu } from '../parcalar/Durumlar'
 import { useOturum } from '../veri/baglam'
 import { hataMetni, rolAdi } from '../yardimcilar'
@@ -187,6 +188,16 @@ export function Hesabim() {
             {kaydediyor ? 'Kaydediliyor...' : 'Şifreyi değiştir'}
           </button>
         </form>
+      </section>
+
+      <section className="optik-kagit bolum-kutu form-yigin" aria-labelledby="yardim-baslik">
+        <h2 id="yardim-baslik" className="bolum-baslik">
+          Yardım ve uygulama
+        </h2>
+        <Link to="/nasil-kullanilir" className="dugme dugme--ikincil dugme--tam">
+          Nasıl kullanılır? Videoyu izle →
+        </Link>
+        <AnaEkranaEkle />
       </section>
 
       <section className="optik-kagit bolum-kutu">

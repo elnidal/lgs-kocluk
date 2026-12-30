@@ -159,6 +159,14 @@ export function Cerceve({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ust-sag-grup">
+            <Link
+              to="/nasil-kullanilir"
+              className="tema-dugme"
+              aria-label="Nasıl kullanılır?"
+              title="Nasıl kullanılır?"
+            >
+              <span aria-hidden="true">?</span>
+            </Link>
             <TemaDugmesi />
             {profil.rol === 'ogrenci' ? (
               <Link
