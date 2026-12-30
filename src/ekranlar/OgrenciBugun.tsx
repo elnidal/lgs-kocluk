@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnaEkranaEkle } from '../parcalar/AnaEkranaEkle'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
@@ -211,6 +212,7 @@ export function OgrenciBugun() {
           <p className="ikincil-yazi">{tarihBasligi(simdi, simdi)}</p>
           <h1 className="sayfa-baslik">Bugün</h1>
         </div>
+        <AnaEkranaEkle kompakt />
       </section>
 
       {okunmamisDonutSayisi > 0 && (

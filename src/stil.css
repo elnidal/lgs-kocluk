@@ -4826,3 +4826,58 @@ html[data-tema="koyu"] .demo-seridi {
     grid-column: 1 / -1;
   }
 }
+
+/* ===== Ana Ekrana Ekle (PWA) ===== */
+.ana-ekran-kutu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ana-ekran-kutu--kompakt {
+  margin-top: 0;
+  align-items: flex-end;
+}
+
+.ana-ekran-simge {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.ana-ekran-rehber {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cizgi);
+  background: var(--zemin);
+  text-align: left;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ana-ekran-rehber__ust {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ana-ekran-rehber__ikon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.ana-ekran-adimlar {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
