@@ -240,7 +240,12 @@ export function OgrenciBugun() {
           <p className="ikincil-yazi">{tarihBasligi(simdi, simdi)}</p>
           <h1 className="sayfa-baslik">Bugün</h1>
         </div>
-        <AnaEkranaEkle kompakt />
+        <div className="satir-dugmeler">
+          <Link to="/ekle" className="dugme dugme--ana">
+            + Çalışma ekle
+          </Link>
+          <AnaEkranaEkle kompakt />
+        </div>
       </section>
 
       <figure className="acilis-soz-karti" aria-label="Motivasyon sözü">

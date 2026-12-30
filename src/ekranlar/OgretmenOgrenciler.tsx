@@ -15,6 +15,7 @@ export function OgretmenOgrenciler() {
 
   const sekme = searchParams.get('gorunum') === 'tumu' ? 'tumu' : 'benim'
   const [kocFiltre, setKocFiltre] = useState<string>('hepsi')
+  const [durumFiltre, setDurumFiltre] = useState<'tumu' | 'acil' | 'kayitYok' | 'uyarili'>('tumu')
   const [arama, setArama] = useState<string>('')
 
   const [ozetler, setOzetler] = useState<OgrenciOzet[]>([])
@@ -127,6 +128,64 @@ export function OgretmenOgrenciler() {
 
   const uyariSayisi = sirali.filter(x => x.uyariSayisi > 0).length
   const acilSayisi = sirali.filter(x => x.kirmiziVar).length
+  const bugunKayitYokSayisi = sirali.filter(x => x.ozet.son_kayit !== simdi).length
+  const bugunCalisanSayisi = sirali.length - bugunKayitYokSayisi
+  const toplamHaftaSoru = sirali.reduce((t, x) => t + x.ozet.hafta_soru, 0)
+  const toplamHaftaDk = sirali.reduce((t, x) => t + x.ozet.hafta_dk, 0)
+
+  const gosterilen = sirali.filter(x => {
+    if (durumFiltre === 'acil') return x.kirmiziVar
+    if (durumFiltre === 'kayitYok') return x.ozet.son_kayit !== simdi
+    if (durumFiltre === 'uyarili') return x.uyariSayisi > 0
+    return true
+  })
+
+  function excelIndir() {
+    const kacis = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+    const baslik = [
+      'Öğrenci',
+      'Koç',
+      'Son 7 Gün Soru',
+      'Son 7 Gün Süre (dk)',
+      'Aktif Gün (7)',
+      'Görev Biten',
+      'Görev Toplam',
+      'Son Kayıt',
+      'Durum',
+    ]
+    const satirlar = gosterilen.map(({ ozet, uyari, digerUyarilar }) => {
+      const kocAdi = ozet.koc_id ? (kocMap.get(ozet.koc_id) ?? '') : ''
+      const durumlar = [
+        uyari.seviye !== 'normal' ? uyari.metin : '',
+        ...digerUyarilar.map(u => u.baslik),
+      ]
+        .filter(Boolean)
+        .join(' | ')
+      return [
+        ozet.ad_soyad,
+        kocAdi,
+        ozet.hafta_soru,
+        ozet.hafta_dk,
+        ozet.hafta_gun,
+        ozet.hafta_gorev_biten,
+        ozet.hafta_gorev,
+        ozet.son_kayit ?? 'Yok',
+        durumlar || 'Normal',
+      ]
+        .map(kacis)
+        .join(';')
+    })
+    const icerik = '\uFEFF' + [baslik.map(kacis).join(';'), ...satirlar].join('\r\n')
+    const blob = new Blob([icerik], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `lgs-kocluk-rapor-${simdi}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <div className="sayfa-yigin">
@@ -144,7 +203,46 @@ export function OgretmenOgrenciler() {
             </p>
           )}
         </div>
+        {gosterilen.length > 0 && (
+          <button
+            type="button"
+            className="dugme dugme--ikincil dugme--kucuk"
+            onClick={excelIndir}
+          >
+            Excel indir (CSV)
+          </button>
+        )}
       </section>
+
+      {sirali.length > 0 && (
+        <section className="kpi-serit" aria-label="Grup özeti">
+          <button
+            type="button"
+            className="kpi-kutu"
+            onClick={() => setDurumFiltre(durumFiltre === 'kayitYok' ? 'tumu' : 'kayitYok')}
+          >
+            <span className="kpi-kutu__etiket">Bugün çalışan</span>
+            <strong className="kpi-kutu__deger sayisal">
+              {bugunCalisanSayisi} / {sirali.length}
+            </strong>
+            <span className="ikincil-yazi sayisal">{bugunKayitYokSayisi} kişi henüz girmedi</span>
+          </button>
+          <button
+            type="button"
+            className={acilSayisi > 0 ? 'kpi-kutu kpi-kutu--acil' : 'kpi-kutu'}
+            onClick={() => setDurumFiltre(durumFiltre === 'acil' ? 'tumu' : 'acil')}
+          >
+            <span className="kpi-kutu__etiket">Acil takip</span>
+            <strong className="kpi-kutu__deger sayisal">{acilSayisi} kişi</strong>
+            <span className="ikincil-yazi">Tıklayıp süz</span>
+          </button>
+          <div className="kpi-kutu">
+            <span className="kpi-kutu__etiket">Son 7 gün toplam</span>
+            <strong className="kpi-kutu__deger sayisal">{toplamHaftaSoru} soru</strong>
+            <span className="ikincil-yazi sayisal">{sureBicimle(toplamHaftaDk)}</span>
+          </div>
+        </section>
+      )}
 
       <div className="sekme-cubugu" role="tablist" aria-label="Öğrenci listesi görünümü">
         <button
@@ -164,6 +262,41 @@ export function OgretmenOgrenciler() {
           onClick={() => sekmeSec('tumu')}
         >
           Tüm öğrenciler ({ozetler.length})
+        </button>
+      </div>
+
+      <div className="ders-secici-satir" role="group" aria-label="Durum süzgeci">
+        <button
+          type="button"
+          className={durumFiltre === 'tumu' ? 'ders-hap ders-hap--secili' : 'ders-hap'}
+          aria-pressed={durumFiltre === 'tumu'}
+          onClick={() => setDurumFiltre('tumu')}
+        >
+          Tümü ({sirali.length})
+        </button>
+        <button
+          type="button"
+          className={durumFiltre === 'acil' ? 'ders-hap ders-hap--secili' : 'ders-hap'}
+          aria-pressed={durumFiltre === 'acil'}
+          onClick={() => setDurumFiltre('acil')}
+        >
+          Acil ({acilSayisi})
+        </button>
+        <button
+          type="button"
+          className={durumFiltre === 'kayitYok' ? 'ders-hap ders-hap--secili' : 'ders-hap'}
+          aria-pressed={durumFiltre === 'kayitYok'}
+          onClick={() => setDurumFiltre('kayitYok')}
+        >
+          Bugün kayıt yok ({bugunKayitYokSayisi})
+        </button>
+        <button
+          type="button"
+          className={durumFiltre === 'uyarili' ? 'ders-hap ders-hap--secili' : 'ders-hap'}
+          aria-pressed={durumFiltre === 'uyarili'}
+          onClick={() => setDurumFiltre('uyarili')}
+        >
+          Uyarılı ({uyariSayisi})
         </button>
       </div>
 
@@ -204,8 +337,22 @@ export function OgretmenOgrenciler() {
         </div>
       )}
 
-      {sirali.length === 0 ? (
-        sekme === 'benim' ? (
+      {gosterilen.length === 0 ? (
+        durumFiltre !== 'tumu' ? (
+          <BosDurum
+            baslik="Bu süzgeçte öğrenci yok."
+            aciklama="Harika — seçtiğin durumda bekleyen öğrenci görünmüyor."
+            eylem={
+              <button
+                type="button"
+                className="dugme dugme--ikincil"
+                onClick={() => setDurumFiltre('tumu')}
+              >
+                Tümünü göster
+              </button>
+            }
+          />
+        ) : sekme === 'benim' ? (
           <BosDurum
             baslik="Sana atanmış öğrenci görünmüyor."
             aciklama="Tüm öğrencileri görmek için diğer sekmeye geçebilirsin."
@@ -239,7 +386,7 @@ export function OgretmenOgrenciler() {
         )
       ) : (
         <div className="ogrenci-listesi">
-          {sirali.map(({ ozet, uyari, digerUyarilar }) => {
+          {gosterilen.map(({ ozet, uyari, digerUyarilar }) => {
             const kocAdi = ozet.koc_id ? kocMap.get(ozet.koc_id) : null
             const gorunenDiger = digerUyarilar.slice(0, 2)
             const kalanDiger = digerUyarilar.length - gorunenDiger.length

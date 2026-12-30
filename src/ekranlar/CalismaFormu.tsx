@@ -58,6 +58,7 @@ export function CalismaFormu() {
   const [tarih, setTarih] = useState<string>(simdi)
 
   const [yeniKaynakAcik, setYeniKaynakAcik] = useState(false)
+  const [tumKaynaklarAcik, setTumKaynaklarAcik] = useState(false)
   const [yeniKaynakAd, setYeniKaynakAd] = useState('')
   const [yeniKaynakDerseOzel, setYeniKaynakDerseOzel] = useState(true)
   const [kaynakEkleniyor, setKaynakEkleniyor] = useState(false)
@@ -465,7 +466,7 @@ export function CalismaFormu() {
                   {k.ad}
                 </option>
               ))}
-              {digerKaynaklar.length > 0 && (
+              {tumKaynaklarAcik && digerKaynaklar.length > 0 && (
                 <optgroup label="Diğer ders kaynakların">
                   {digerKaynaklar.map(k => (
                     <option key={k.id} value={k.id}>
@@ -487,6 +488,18 @@ export function CalismaFormu() {
               Yeni kaynak
             </button>
           </div>
+          {digerKaynaklar.length > 0 && (
+            <button
+              type="button"
+              className="baglanti-kucuk"
+              style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+              onClick={() => setTumKaynaklarAcik(v => !v)}
+            >
+              {tumKaynaklarAcik
+                ? 'Yalnız bu dersin kaynaklarını göster'
+                : `Diğer ders kaynaklarını da göster (+${digerKaynaklar.length})`}
+            </button>
+          )}
 
           {yeniKaynakAcik && (
             <div className="ic-panel" role="region" aria-label="Yeni kaynak ekle">

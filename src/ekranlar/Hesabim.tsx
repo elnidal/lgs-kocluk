@@ -192,8 +192,13 @@ export function Hesabim() {
 
       <section className="optik-kagit bolum-kutu form-yigin" aria-labelledby="yardim-baslik">
         <h2 id="yardim-baslik" className="bolum-baslik">
-          Yardım ve uygulama
+          Yardım ve kısayollar
         </h2>
+        {profil.rol === 'ogrenci' && (
+          <Link to="/hedefim" className="dugme dugme--ikincil dugme--tam">
+            Hedefim ve LGS geri sayımı →
+          </Link>
+        )}
         <Link to="/nasil-kullanilir" className="dugme dugme--ikincil dugme--tam">
           Nasıl kullanılır? Videoyu izle →
         </Link>

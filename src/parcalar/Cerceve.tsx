@@ -49,8 +49,9 @@ function TemaDugmesi() {
 }
 
 export function Cerceve({ children }: { children: ReactNode }) {
-  const { profil } = useOturum()
+  const { profil, cikisYap } = useOturum()
   const { pathname, search } = useLocation()
+  const [cikisBekliyor, setCikisBekliyor] = useState(false)
 
   if (!profil) {
     return (
@@ -85,9 +86,9 @@ export function Cerceve({ children }: { children: ReactNode }) {
             aktifMi: p => p === '/kitaplar',
           },
           {
-            yol: '/hedefim',
-            etiket: 'Hedefim',
-            aktifMi: p => p === '/hedefim',
+            yol: '/gelisim',
+            etiket: 'Gelişim',
+            aktifMi: p => p === '/gelisim' || p === '/ozet' || p === '/hedefim',
           },
         ]
       : profil.rol === 'yonetici'
@@ -168,6 +169,24 @@ export function Cerceve({ children }: { children: ReactNode }) {
               <span aria-hidden="true">?</span>
             </Link>
             <TemaDugmesi />
+            <button
+              type="button"
+              className="tema-dugme"
+              disabled={cikisBekliyor}
+              aria-label="Çıkış yap"
+              title="Çıkış yap"
+              onClick={async () => {
+                if (cikisBekliyor) return
+                setCikisBekliyor(true)
+                try {
+                  await cikisYap()
+                } finally {
+                  setCikisBekliyor(false)
+                }
+              }}
+            >
+              <span aria-hidden="true">↪</span>
+            </button>
             {profil.rol === 'ogrenci' ? (
               <Link
                 to="/hesabim"

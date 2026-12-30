@@ -5041,3 +5041,63 @@ html[data-tema="koyu"] .demo-seridi {
     flex-direction: column;
   }
 }
+
+/* ===== Öğretmen KPI Özet Şeridi ===== */
+.kpi-serit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi-kutu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cizgi);
+  background: var(--kagit);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+div.kpi-kutu {
+  cursor: default;
+}
+
+button.kpi-kutu:hover {
+  border-color: var(--gul);
+}
+
+.kpi-kutu--acil {
+  border-color: var(--kirmizi-yazi);
+  background: var(--kirmizi-zemin);
+}
+
+.kpi-kutu__etiket {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ikincil);
+}
+
+.kpi-kutu--acil .kpi-kutu__etiket,
+.kpi-kutu--acil .kpi-kutu__deger {
+  color: var(--kirmizi-yazi);
+}
+
+.kpi-kutu__deger {
+  font-family: var(--form-yazi);
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--kursun);
+}
+
+@media (max-width: 600px) {
+  .kpi-serit {
+    grid-template-columns: 1fr;
+  }
+}
