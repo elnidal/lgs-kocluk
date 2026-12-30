@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
+import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { kayitHatirlatmasi, turkiyeSaati } from '../hatirlatma'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Gorev, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
+import type { Ders, Gorev, GunlukRutin, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   gorevTarihEtiketi,
@@ -38,6 +39,7 @@ export function OgrenciBugun() {
   const [okunmamisDonutSayisi, setOkunmamisDonutSayisi] = useState(0)
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
+  const [bugunRutin, setBugunRutin] = useState<GunlukRutin | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -60,7 +62,7 @@ export function OgrenciBugun() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [d, k, ky, ka, gv, hedefSonuc, donutSonuc] = await Promise.all([
+      const [d, k, ky, ka, gv, hedefSonuc, donutSonuc, rutinSonuc] = await Promise.all([
         veri.dersler(),
         veri.konular(),
         veri.kaynaklar(profil.id),
@@ -74,6 +76,10 @@ export function OgrenciBugun() {
           liste => liste,
           () => [],
         ),
+        veri.rutinler(profil.id, simdi).then(
+          liste => liste.find(x => x.tarih === simdi) ?? null,
+          () => null,
+        ),
       ])
       setDersler(d)
       setKonular(k)
@@ -82,6 +88,7 @@ export function OgrenciBugun() {
       setGorevler(gv)
       setHedef(hedefSonuc.veri)
       setHedefGoster(hedefSonuc.ok)
+      setBugunRutin(rutinSonuc)
       setOkunmamisDonutSayisi(donutSonuc.filter(x => x.okundu === null).length)
       setBekleyenDegisenIdler(new Set())
       setGorevHatalari({})
@@ -255,6 +262,15 @@ export function OgrenciBugun() {
         )}
         <p className="motivasyon-satiri">{motivasyon}</p>
       </div>
+
+      <GunlukRutinKarti
+        tarih={simdi}
+        mevcut={bugunRutin}
+        onKaydet={async r => {
+          await veri.rutinKaydet(r)
+          setBugunRutin({ ...r, ogrenci_id: profil!.id })
+        }}
+      />
 
       <section className="bolum" aria-labelledby="bugun-gorevler-baslik">
         <div className="bolum-ust">

@@ -15,6 +15,7 @@ import type {
   AnalizGirdisi,
   Deneme,
   Ders,
+  GunlukRutin,
   Hedef,
   Kayit,
   Kaynak,
@@ -62,6 +63,7 @@ export function OgrenciDetay() {
   const [kayitlar, setKayitlar] = useState<Kayit[]>([])
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefHatasi, setHedefHatasi] = useState(false)
+  const [rutinler, setRutinler] = useState<GunlukRutin[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
@@ -77,7 +79,7 @@ export function OgrenciDetay() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [prf, ozetler, d, k, ky, ka, hedefSonuc, denemeSonuc, analizSonuc] = await Promise.all([
+      const [prf, ozetler, d, k, ky, ka, hedefSonuc, denemeSonuc, analizSonuc, rutinSonuc] = await Promise.all([
         veri.profiller(),
         veri.ogrenciOzetleri(),
         veri.dersler(),
@@ -96,6 +98,7 @@ export function OgrenciDetay() {
           liste => ({ ok: true as const, veri: liste.find(a => a.ogrenci_id === id) ?? null }),
           () => ({ ok: false as const, veri: null }),
         ),
+        veri.rutinler(id, gunEkle(simdi, -6)).catch(() => [] as GunlukRutin[]),
       ])
       const bulunan = prf.find(p => p.id === id && p.rol === 'ogrenci') ?? null
       setProfiller(prf)
@@ -117,6 +120,7 @@ export function OgrenciDetay() {
       setHedefHatasi(!hedefSonuc.ok)
       setDenemeler(denemeSonuc.veri)
       setDenemeHatasi(denemeSonuc.ok ? null : denemeSonuc.hata)
+      setRutinler(rutinSonuc)
     } catch (err) {
       setHata(hataMetni(err, 'Öğrenci bilgileri yüklenemedi.'))
     } finally {
@@ -487,6 +491,32 @@ export function OgrenciDetay() {
           </table>
         </div>
       </section>
+
+      {rutinler.length > 0 && (
+        <section className="optik-kagit bolum-kutu" aria-labelledby="detay-rutin-baslik">
+          <div className="bolum-ust">
+            <h2 id="detay-rutin-baslik" className="bolum-baslik">
+              Son 7 gün rutin takibi
+            </h2>
+            <span className="ikincil-yazi sayisal">
+              Ort. kitap {Math.round(rutinler.reduce((t, r) => t + r.kitap_dk, 0) / rutinler.length)} dk ·
+              Ort. ekran {Math.round(rutinler.reduce((t, r) => t + r.ekran_dk, 0) / rutinler.length)} dk
+            </span>
+          </div>
+          <div className="rutin-ozet-listesi">
+            {rutinler.map(r => (
+              <div key={r.tarih} className="rutin-ozet-satir">
+                <span className="rutin-ozet-satir__tarih">{tarihBasligi(r.tarih, simdi)}</span>
+                <span className="sayisal">
+                  Kitap {r.kitap_dk} dk · Ekran {r.ekran_dk} dk
+                  {r.uyku_saati ? ` · Uyku ${r.uyku_saati}` : ''}
+                </span>
+                {r.zorlayan && <span className="ikincil-yazi">Zorlayan: {r.zorlayan}</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="bolum" aria-labelledby="detay-kayitlar-baslik">
         <div className="bolum-ust">

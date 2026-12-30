@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { KaynakRehberi } from '../parcalar/KaynakRehberi'
 import { KitapKarti } from '../parcalar/KitapKarti'
 import type { Birim, Ders, Kaynak, KaynakBilgisi } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
@@ -20,6 +21,7 @@ export function OgrenciKitaplar() {
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
 
+  const [rehberAcik, setRehberAcik] = useState(false)
   const [ekleAcik, setEkleAcik] = useState(false)
   const [ad, setAd] = useState('')
   const [dersIdStr, setDersIdStr] = useState('')
@@ -131,6 +133,16 @@ export function OgrenciKitaplar() {
     .filter(k => k.bitis !== null)
     .sort((a, b) => (b.bitis ?? '').localeCompare(a.bitis ?? '') || a.ad.localeCompare(b.ad, 'tr'))
 
+  async function rehberdenEkle(kitapAdi: string, kitapDersId: number, kitapBirim: Birim) {
+    const yeni = await veri.kaynakEkle(kitapAdi, kitapDersId, { birim: kitapBirim, toplam: null })
+    setKaynaklar(onceki =>
+      [...onceki, yeni].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')),
+    )
+    setBilgiMesaji(`"${kitapAdi}" kitaplarına eklendi.`)
+  }
+
+  const mevcutAdlar = new Set(kaynaklar.map(k => k.ad.trim().toLocaleLowerCase('tr')))
+
   return (
     <div className="sayfa-yigin">
       <section className="sayfa-ust">
@@ -138,16 +150,30 @@ export function OgrenciKitaplar() {
           <h1 className="sayfa-baslik">Kitaplar</h1>
           <p className="ikincil-yazi">Çözdüğün soru bankalarını ve ilerlemeni takip et.</p>
         </div>
-        {!ekleAcik && (
+        <div className="satir-dugmeler">
           <button
             type="button"
-            className="dugme dugme--ana"
-            onClick={eklemeAc}
+            className="dugme dugme--ikincil"
+            aria-expanded={rehberAcik}
+            onClick={() => setRehberAcik(v => !v)}
           >
-            + Kitap ekle
+            {rehberAcik ? 'Rehberi gizle' : 'Önerilen kaynaklar'}
           </button>
-        )}
+          {!ekleAcik && (
+            <button
+              type="button"
+              className="dugme dugme--ana"
+              onClick={eklemeAc}
+            >
+              + Kitap ekle
+            </button>
+          )}
+        </div>
       </section>
+
+      {rehberAcik && (
+        <KaynakRehberi mevcutAdlar={mevcutAdlar} onKitapEkle={rehberdenEkle} />
+      )}
 
       {bilgiMesaji && !ekleAcik && (
         <p className="bilgi-kutusu" role="status">

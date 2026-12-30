@@ -87,7 +87,19 @@ export function supabaseKaynagi(): VeriKaynagi {
     async hedef(id) { return al(await sb.from('hedefler').select('hayal, lise, puan, soz').eq('ogrenci_id', id).maybeSingle()) },
     async hedefKaydet(h) {
       const { data } = await sb.auth.getSession()
-      al(await sb.from('hedefler').upsert({ ...h, ogrenci_id: data.session?.user.id, guncelleme: new Date().toISOString() }))
+      al(await sb.from('hedefler').upsert({ ...h, ogrenci_id: data.session?.user.id, guncelleme: new Date().toISOString() }, { onConflict: 'ogrenci_id' }))
+    },
+    async rutinler(id, baslangic) {
+      return al(await sb.from('gunluk_rutinler')
+        .select('ogrenci_id, tarih, kitap_dk, ekran_dk, uyku_saati, zorlayan')
+        .eq('ogrenci_id', id).gte('tarih', baslangic).order('tarih', { ascending: false }))
+    },
+    async rutinKaydet(r) {
+      const { data } = await sb.auth.getSession()
+      al(await sb.from('gunluk_rutinler').upsert(
+        { ...r, ogrenci_id: data.session?.user.id, guncelleme: new Date().toISOString() },
+        { onConflict: 'ogrenci_id,tarih' },
+      ))
     },
     async gorevler(id, baslangic, bitis) {
       return al(await sb.from('gorevler')

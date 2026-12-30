@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ESIK, konuTablosu, yuzde } from '../analiz'
+import { KONU_TAKVIMI, tarihAyNo } from '../konuTakvimi'
+import { bugun } from '../tarih'
 import type { Ders, Kayit, Konu } from '../veri/arayuz'
 import { kisaDersAdi } from '../yardimcilar'
 
@@ -23,6 +25,8 @@ export function KonuHaritasi({
 }) {
   const siraliDersler = [...dersler].sort((a, b) => a.sira - b.sira)
   const [seciliDersId, setSeciliDersId] = useState<number>(() => siraliDersler[0]?.id ?? 1)
+  const [takvimAcik, setTakvimAcik] = useState(false)
+  const buAy = tarihAyNo(bugun())
 
   if (siraliDersler.length === 0) return null
 
@@ -53,6 +57,9 @@ export function KonuHaritasi({
   const tekrarSayisi = kartlar.filter(x => x.durum === 'tekrar').length
   const baslananSayisi = kartlar.filter(x => x.durum !== 'bos').length
 
+  const dersTakvimi = KONU_TAKVIMI.filter(t => t.dersId === aktifDersId)
+  const buAyKonusu = dersTakvimi.find(t => t.aylar.includes(buAy))
+
   return (
     <section className="optik-kagit bolum-kutu grafik-kart" aria-label="Konu haritası">
       <div className="grafik-baslik-satir">
@@ -63,7 +70,39 @@ export function KonuHaritasi({
             {tekrarSayisi > 0 ? ` · ${tekrarSayisi} tekrar durağı` : ''}
           </p>
         </div>
+        <button
+          type="button"
+          className="dugme dugme--ikincil dugme--kucuk"
+          aria-expanded={takvimAcik}
+          onClick={() => setTakvimAcik(v => !v)}
+        >
+          {takvimAcik ? 'Takvimi gizle' : 'Aylık konu takvimi'}
+        </button>
       </div>
+
+      {buAyKonusu && (
+        <div className="aylik-odak-serit">
+          <span className="ders-etiketi">Bu ay ({buAyKonusu.ayEtiketi})</span>
+          <span>{buAyKonusu.konu}</span>
+        </div>
+      )}
+
+      {takvimAcik && (
+        <div className="aylik-takvim-kutu" aria-label="Aylara göre konu işleniş takvimi">
+          {dersTakvimi.map(t => {
+            const simdi = t.aylar.includes(buAy)
+            return (
+              <div
+                key={`${t.dersId}-${t.ayEtiketi}`}
+                className={simdi ? 'aylik-takvim-satir aylik-takvim-satir--aktif' : 'aylik-takvim-satir'}
+              >
+                <span className="aylik-takvim-satir__ay">{t.ayEtiketi}</span>
+                <span>{t.konu}</span>
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       <div className="ders-secici-satir" role="tablist" aria-label="Ders seçimi">
         {siraliDersler.map(d => {

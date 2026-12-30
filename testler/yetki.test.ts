@@ -270,3 +270,19 @@ describe('deneme ve kitap', () => {
     expect(await say()).toEqual({ d: 0, s: 0 })
   })
 })
+
+describe('günlük rutinler', () => {
+  const yaz = (ogr: string, tarih = BUGUN) =>
+    `insert into gunluk_rutinler (ogrenci_id, tarih, kitap_dk, ekran_dk, uyku_saati, zorlayan)
+     values ('${ogr}', ${tarih}, 30, 45, '23:00', 'Geometri')
+     on conflict (ogrenci_id, tarih) do update set kitap_dk = excluded.kitap_dk returning kitap_dk`
+  test('öğrenci kendi rutinini yazar, başkası göremez; öğretmen okur ama yazamaz', async () => {
+    expect(await olarak(A, yaz(A))).toEqual([{ kitap_dk: 30 }])
+    expect(await olarak(B, 'select * from gunluk_rutinler')).toEqual([])
+    await expect(olarak(B, yaz(A))).rejects.toThrow()
+    await expect(olarak(A, yaz(A, `${BUGUN} - 8`))).rejects.toThrow()
+    expect(await olarak(KOC2, 'select kitap_dk from gunluk_rutinler')).toEqual([{ kitap_dk: 30 }])
+    await expect(olarak(KOC1, yaz(A))).rejects.toThrow()
+    await expect(olarak(null, 'select * from gunluk_rutinler')).rejects.toThrow(/permission denied/)
+  })
+})

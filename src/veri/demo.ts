@@ -8,6 +8,7 @@ import type {
   Ders,
   Donut,
   Gorev,
+  GunlukRutin,
   Hedef,
   Kayit,
   Kaynak,
@@ -351,6 +352,10 @@ export function demoKaynagi(): VeriKaynagi {
   const denemeListesi: Deneme[] = []
   const kayitListesi: Kayit[] = []
   const hedefler = new Map<string, Hedef>()
+  const rutinListesi: GunlukRutin[] = [
+    { ogrenci_id: 'ogrenci-1', tarih: bugun(), kitap_dk: 25, ekran_dk: 45, uyku_saati: '23:00', zorlayan: null },
+    { ogrenci_id: 'ogrenci-1', tarih: gunEkle(bugun(), -1), kitap_dk: 30, ekran_dk: 60, uyku_saati: '23:15', zorlayan: 'Yeni nesil üslü ifadeler' },
+  ]
   const gorevListesi: Gorev[] = []
   const donutListesi: Donut[] = []
 
@@ -1270,6 +1275,28 @@ export function demoKaynagi(): VeriKaynagi {
         puan: h.puan === null ? null : Math.round(h.puan * 100) / 100,
         soz: h.soz,
       })
+    },
+
+    async rutinler(ogrenciId, baslangic) {
+      const ben = aktifKullanici()
+      if (!personelMi(ben) && !(ben.rol === 'ogrenci' && ben.id === ogrenciId)) {
+        return []
+      }
+      return rutinListesi
+        .filter(r => r.ogrenci_id === ogrenciId && r.tarih >= baslangic)
+        .sort((a, b) => b.tarih.localeCompare(a.tarih))
+        .map(r => ({ ...r }))
+    },
+
+    async rutinKaydet(r) {
+      const ben = aktifKullanici()
+      if (ben.rol !== 'ogrenci') {
+        throw new Error('Bu işlem için yetkin yok.')
+      }
+      const indeks = rutinListesi.findIndex(x => x.ogrenci_id === ben.id && x.tarih === r.tarih)
+      const yeni: GunlukRutin = { ...r, ogrenci_id: ben.id }
+      if (indeks >= 0) rutinListesi[indeks] = yeni
+      else rutinListesi.push(yeni)
     },
 
     async gorevler(ogrenciId, baslangic, bitis) {

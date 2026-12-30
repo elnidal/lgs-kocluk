@@ -4612,3 +4612,151 @@ html[data-tema="koyu"] .demo-seridi {
     background-image: none;
   }
 }
+
+/* ===== Önerilen Kaynak Rehberi, Aylık Takvim & Günlük Rutin ===== */
+.rehber-kutu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rehber-gruplar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.rehber-grup {
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--zemin);
+}
+
+.rehber-grup__baslik {
+  font-size: 14px;
+  color: var(--gul);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rehber-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rehber-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--cizgi);
+}
+
+.rehber-satir:last-child {
+  border-bottom: none;
+}
+
+.aylik-odak-serit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--zemin);
+  border: 1px solid var(--cizgi);
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+
+.aylik-takvim-kutu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cizgi);
+  background: var(--zemin);
+}
+
+.aylik-takvim-satir {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.aylik-takvim-satir--aktif {
+  background: var(--acik-gul);
+  font-weight: 600;
+}
+
+.aylik-takvim-satir__ay {
+  min-width: 96px;
+  font-family: var(--form-yazi);
+  font-weight: 700;
+  color: var(--gul);
+}
+
+.rutin-karti {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rutin-karti__ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rutin-uc-sutun {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rutin-ozet-listesi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rutin-ozet-satir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  font-size: 13.5px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--cizgi);
+}
+
+.rutin-ozet-satir:last-child {
+  border-bottom: none;
+}
+
+.rutin-ozet-satir__tarih {
+  font-weight: 700;
+  min-width: 110px;
+}
+
+@media (max-width: 600px) {
+  .rutin-uc-sutun {
+    grid-template-columns: 1fr;
+  }
+}

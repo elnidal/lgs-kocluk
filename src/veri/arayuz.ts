@@ -38,6 +38,10 @@ export interface AnalizGirdisi {
 }
 /** Boş bırakılan alan null'dur. puan: 100-500. */
 export interface Hedef { hayal: string | null; lise: string | null; puan: number | null; soz: string | null }
+export interface GunlukRutin {
+  ogrenci_id: string; tarih: string; kitap_dk: number; ekran_dk: number
+  uyku_saati: string | null; zorlayan: string | null
+}
 export interface YeniGorev {
   tarih: string; ders_id: number | null; konu_id: number | null; baslik: string
   hedef_soru: number | null; hedef_dk: number | null; aciklama: string | null
@@ -78,6 +82,8 @@ export interface VeriKaynagi {
   /** Henüz yazılmadıysa null. */
   hedef(ogrenciId: string): Promise<Hedef | null>
   hedefKaydet(h: Hedef): Promise<void>
+  rutinler(ogrenciId: string, baslangic: string): Promise<GunlukRutin[]>
+  rutinKaydet(r: Omit<GunlukRutin, 'ogrenci_id'>): Promise<void>
   /** Tarih aralığı (iki uç dahil), tarihe sonra ekleniş sırasına göre. */
   gorevler(ogrenciId: string, baslangic: string, bitis: string): Promise<Gorev[]>
   /** Her görevi her öğrenciye ekler; biri olmazsa hiçbiri eklenmez. Yalnız koçu ya da yönetici. */
