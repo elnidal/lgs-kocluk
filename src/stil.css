@@ -4881,3 +4881,163 @@ html[data-tema="koyu"] .demo-seridi {
   font-size: 13.5px;
   line-height: 1.45;
 }
+
+/* ===== Açılış Özlü Sözü, Koç Mesaj Kutusu & Tempo Şeridi ===== */
+.acilis-soz-karti {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--cizgi);
+  background: var(--acik-gul);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.acilis-soz-karti__metin {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--kursun);
+  line-height: 1.45;
+}
+
+.acilis-soz-karti__yenile {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--cizgi);
+  background: var(--kagit);
+  color: var(--gul);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.koc-mesaj-panel {
+  border-left: 4px solid var(--gul);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.koc-mesaj-panel__ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.koc-mesaj-listesi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.koc-mesaj-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cizgi);
+  background: var(--zemin);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.koc-mesaj-item--yeni {
+  border-color: var(--gul);
+  background: var(--acik-gul);
+}
+
+.koc-mesaj-item__metin {
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.koc-mesaj-item__alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tempo-serit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--gul);
+  background: var(--kagit);
+  font-size: 14px;
+}
+
+.koc-mesaj-kutusu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 4px solid var(--gul);
+}
+
+.mesaj-yaz-satir {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.mesaj-yaz-satir > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.hizli-mesaj-gecmis {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--cizgi);
+  padding-top: 10px;
+}
+
+.hizli-mesaj-satir {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--cizgi);
+}
+
+.hizli-mesaj-satir:last-child {
+  border-bottom: none;
+}
+
+.hizli-mesaj-satir__ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.hizli-mesaj-satir__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hizli-mesaj-satir__metin {
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 520px) {
+  .mesaj-yaz-satir {
+    flex-direction: column;
+  }
+}

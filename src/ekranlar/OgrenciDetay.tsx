@@ -7,6 +7,7 @@ import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { Gelisim } from '../parcalar/Gelisim'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { KitapKarti } from '../parcalar/KitapKarti'
+import { KocMesajKutusu } from '../parcalar/KocMesajKutusu'
 import { OgrenciProgramSekmesi } from '../parcalar/OgrenciProgramSekmesi'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { UyariListesi } from '../parcalar/UyariListesi'
@@ -376,6 +377,12 @@ export function OgrenciDetay() {
             liste={uyariListesi}
             hata={analizHatasi}
             bilgiYok={uyariBilgiYok}
+          />
+
+          <KocMesajKutusu
+            ogrenci={ogrenci}
+            profiller={profiller}
+            simdi={simdi}
           />
 
           <section className="optik-kagit bolum-kutu" aria-label="Son 30 gün toplamları">

@@ -7,8 +7,9 @@ import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OptikHafta } from '../parcalar/OptikHafta'
 import { kayitHatirlatmasi, turkiyeSaati } from '../hatirlatma'
+import { acilisSozu, sonGosterilenSoz } from '../sozler'
 import { bugun, gunEkle } from '../tarih'
-import type { Ders, Gorev, GunlukRutin, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
+import type { Ders, Donut, Gorev, GunlukRutin, Hedef, Kayit, Kaynak, Konu } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import {
   gorevTarihEtiketi,
@@ -20,6 +21,7 @@ import {
   sureBicimle,
   tarihBasligi,
   ustUsteGunSayisi,
+  zamanMetni,
 } from '../yardimcilar'
 
 export function OgrenciBugun() {
@@ -37,7 +39,10 @@ export function OgrenciBugun() {
     document.addEventListener('visibilitychange', oneGeldi)
     return () => document.removeEventListener('visibilitychange', oneGeldi)
   }, [])
-  const [okunmamisDonutSayisi, setOkunmamisDonutSayisi] = useState(0)
+  const [donutler, setDonutler] = useState<Donut[]>([])
+  const [kocAdi, setKocAdi] = useState<string | null>(null)
+  const [okunduIslenenId, setOkunduIslenenId] = useState<number | null>(null)
+  const [soz, setSoz] = useState<string>(() => acilisSozu(sonGosterilenSoz()))
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
   const [bugunRutin, setBugunRutin] = useState<GunlukRutin | null>(null)
@@ -63,7 +68,7 @@ export function OgrenciBugun() {
     setYukleniyor(true)
     setHata(null)
     try {
-      const [d, k, ky, ka, gv, hedefSonuc, donutSonuc, rutinSonuc] = await Promise.all([
+      const [d, k, ky, ka, gv, hedefSonuc, donutSonuc, rutinSonuc, kocSonuc] = await Promise.all([
         veri.dersler(),
         veri.konular(),
         veri.kaynaklar(profil.id),
@@ -75,12 +80,13 @@ export function OgrenciBugun() {
         ),
         veri.donutler(profil.id).then(
           liste => liste,
-          () => [],
+          () => [] as Donut[],
         ),
         veri.rutinler(profil.id, simdi).then(
           liste => liste.find(x => x.tarih === simdi) ?? null,
           () => null,
         ),
+        veri.kocAdim().catch(() => null),
       ])
       setDersler(d)
       setKonular(k)
@@ -90,7 +96,8 @@ export function OgrenciBugun() {
       setHedef(hedefSonuc.veri)
       setHedefGoster(hedefSonuc.ok)
       setBugunRutin(rutinSonuc)
-      setOkunmamisDonutSayisi(donutSonuc.filter(x => x.okundu === null).length)
+      setDonutler(donutSonuc)
+      setKocAdi(kocSonuc)
       setBekleyenDegisenIdler(new Set())
       setGorevHatalari({})
     } catch (err) {
@@ -205,6 +212,27 @@ export function OgrenciBugun() {
     hedef?.soz?.trim() ||
     null
 
+  const okunmamislar = donutler.filter(x => x.okundu === null)
+  const gosterilenMesajlar =
+    okunmamislar.length > 0
+      ? okunmamislar.slice(0, 3)
+      : donutler.slice(0, 1)
+
+  async function mesajOkundu(donutId: number) {
+    if (okunduIslenenId !== null) return
+    setOkunduIslenenId(donutId)
+    try {
+      await veri.donutOkundu(donutId)
+      setDonutler(onceki =>
+        onceki.map(d => (d.id === donutId ? { ...d, okundu: new Date().toISOString() } : d)),
+      )
+    } catch {
+      // Sessizce geç, tekrar denenebilir.
+    } finally {
+      setOkunduIslenenId(null)
+    }
+  }
+
   return (
     <div className="sayfa-yigin">
       <section className="sayfa-ust">
@@ -215,13 +243,69 @@ export function OgrenciBugun() {
         <AnaEkranaEkle kompakt />
       </section>
 
-      {okunmamisDonutSayisi > 0 && (
-        <Link to="/program#notlar" className="yeni-not-serit">
-          <span className="yeni-not-serit__metin">Koçundan yeni not var</span>
-          <span className="yeni-not-serit__ok sayisal">
-            {okunmamisDonutSayisi > 1 ? `${okunmamisDonutSayisi} yeni · Oku →` : 'Oku →'}
+      <figure className="acilis-soz-karti" aria-label="Motivasyon sözü">
+        <p className="acilis-soz-karti__metin">“{soz}”</p>
+        <button
+          type="button"
+          className="acilis-soz-karti__yenile"
+          aria-label="Başka söz göster"
+          title="Başka söz göster"
+          onClick={() => setSoz(onceki => acilisSozu(onceki))}
+        >
+          ↻
+        </button>
+      </figure>
+
+      {gosterilenMesajlar.length > 0 && (
+        <section className="optik-kagit bolum-kutu koc-mesaj-panel" aria-label="Koçundan mesajlar">
+          <div className="koc-mesaj-panel__ust">
+            <div className="donut-karti__kimlik">
+              <span className="ders-etiketi">Koçundan mesaj</span>
+              {kocAdi && <span className="donut-karti__yazan">{kocAdi}</span>}
+              {okunmamislar.length > 0 && (
+                <span className="rozet rozet--yeni sayisal">{okunmamislar.length} yeni</span>
+              )}
+            </div>
+            {donutler.length > 1 && (
+              <Link to="/program#notlar" className="baglanti-kucuk">
+                Tüm mesajlar ({donutler.length}) →
+              </Link>
+            )}
+          </div>
+
+          <div className="koc-mesaj-listesi">
+            {gosterilenMesajlar.map(m => (
+              <div
+                key={m.id}
+                className={m.okundu === null ? 'koc-mesaj-item koc-mesaj-item--yeni' : 'koc-mesaj-item'}
+              >
+                <p className="koc-mesaj-item__metin">{m.metin}</p>
+                <div className="koc-mesaj-item__alt">
+                  <span className="ikincil-yazi sayisal">{zamanMetni(m.olusturma, simdi)}</span>
+                  {m.okundu === null && (
+                    <button
+                      type="button"
+                      className="dugme dugme--ana dugme--kucuk"
+                      disabled={okunduIslenenId === m.id}
+                      onClick={() => void mesajOkundu(m.id)}
+                    >
+                      {okunduIslenenId === m.id ? 'İşaretleniyor...' : 'Okudum ✓'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {bugunSoru > 0 && (
+        <div className="tempo-serit" role="status">
+          <span className="sayisal">
+            Bugün <strong>{bugunSoru} soru</strong> ({sureBicimle(bugunDk)}) çalıştın — harika tempo!
           </span>
-        </Link>
+          {ustUsteGun >= 3 && <span className="ders-etiketi sayisal">{ustUsteGun} günlük seri</span>}
+        </div>
       )}
 
       {bugunOffMu && (

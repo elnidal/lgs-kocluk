@@ -30,3 +30,23 @@ export function gununSozu(tarih: string): string {
   const n = SOZLER.length
   return SOZLER[((gunFarki('2026-01-01', tarih) % n) + n) % n]!
 }
+
+/** Uygulama her açıldığında bir öncekinden farklı bir özlü söz seçer. */
+export function acilisSozu(onceki?: string | null): string {
+  const adaylar = onceki ? SOZLER.filter(s => s !== onceki) : SOZLER
+  const secilen = adaylar[Math.floor(Math.random() * adaylar.length)] ?? SOZLER[0]!
+  try {
+    localStorage.setItem('lgs_son_soz', secilen)
+  } catch {
+    // Depolama kapalıysa sessizce geç.
+  }
+  return secilen
+}
+
+export function sonGosterilenSoz(): string | null {
+  try {
+    return localStorage.getItem('lgs_son_soz')
+  } catch {
+    return null
+  }
+}
