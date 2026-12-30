@@ -4760,3 +4760,69 @@ html[data-tema="koyu"] .demo-seridi {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Hızlı / Tarih Aralığı Görev Formu ===== */
+.toplu-gorev-form {
+  border-left: 4px solid var(--gul);
+}
+
+.toplu-gorev__ust {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toplu-aralik-kisayollar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toplu-off-onay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toplu-haplar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toplu-satirlar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toplu-satir {
+  display: grid;
+  grid-template-columns: 125px minmax(140px, 1fr) 82px 74px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.toplu-diger-ogrenciler {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 680px) {
+  .toplu-satir {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+    border: 1px solid var(--cizgi);
+    border-radius: 8px;
+    background: var(--zemin);
+  }
+
+  .toplu-satir > input[type="text"] {
+    grid-column: 1 / -1;
+  }
+}

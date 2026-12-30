@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BosDurum, HataKutusu, OnayCubugu, Yukleniyor } from './Durumlar'
 import { GorevSatiri } from './GorevSatiri'
+import { TopluGorevFormu } from './TopluGorevFormu'
 import { bugun, gunEkle } from '../tarih'
 import type { Ders, Donut, Gorev, Konu, Profil, YeniGorev } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
@@ -50,6 +51,7 @@ export function OgrenciProgramSekmesi({
   )
 
   const [haftaBasi, setHaftaBasi] = useState(buHaftaBasi)
+  const [topluAcik, setTopluAcik] = useState(false)
   const [offGun, setOffGun] = useState<number | null>(ogrenci.off_gun)
   const [offKaydediyor, setOffKaydediyor] = useState(false)
   const [offHata, setOffHata] = useState<string | null>(null)
@@ -753,16 +755,30 @@ export function OgrenciProgramSekmesi({
               </button>
             )}
             {yazabilir && (
-              <button
-                type="button"
-                className="dugme dugme--ikincil dugme--kucuk"
-                disabled={kopyaDurumu === 'yukleniyor' || kopyaDurumu === 'kopyalaniyor'}
-                onClick={() => void kopyaHazirla()}
-              >
-                {kopyaDurumu === 'yukleniyor'
-                  ? 'Kontrol ediliyor...'
-                  : 'Geçen haftayı kopyala'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="dugme dugme--ana dugme--kucuk"
+                  aria-expanded={topluAcik}
+                  onClick={() => {
+                    setTopluAcik(v => !v)
+                    setFormHedef(null)
+                    setProgramBilgi(null)
+                  }}
+                >
+                  {topluAcik ? 'Hızlı eklemeyi kapat' : '+ Tarih aralığına görev ver'}
+                </button>
+                <button
+                  type="button"
+                  className="dugme dugme--ikincil dugme--kucuk"
+                  disabled={kopyaDurumu === 'yukleniyor' || kopyaDurumu === 'kopyalaniyor'}
+                  onClick={() => void kopyaHazirla()}
+                >
+                  {kopyaDurumu === 'yukleniyor'
+                    ? 'Kontrol ediliyor...'
+                    : 'Geçen haftayı kopyala'}
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -823,6 +839,25 @@ export function OgrenciProgramSekmesi({
           </p>
         )}
       </section>
+
+      {yazabilir && topluAcik && (
+        <TopluGorevFormu
+          ogrenci={ogrenci}
+          offGun={offGun}
+          dersler={dersler}
+          digerOgrenciler={digerOgrenciler}
+          simdi={simdi}
+          haftaBasi={haftaBasi}
+          onKaydet={async (ogrenciIdler, yeniGorevler) => {
+            await veri.gorevEkle(ogrenciIdler, yeniGorevler)
+            await haftayiYukle(haftaBasi)
+            setProgramBilgi(
+              `${ogrenciIdler.length > 1 ? `${ogrenciIdler.length} öğrenciye toplam ` : ''}${yeniGorevler.length * ogrenciIdler.length} görev eklendi.`,
+            )
+          }}
+          onKapat={() => setTopluAcik(false)}
+        />
+      )}
 
       {haftaYukleniyor ? (
         <Yukleniyor metin="Haftalık program yükleniyor..." />
