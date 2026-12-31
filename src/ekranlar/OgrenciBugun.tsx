@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnaEkranaEkle } from '../parcalar/AnaEkranaEkle'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { EkGoruntule } from '../parcalar/EkGoruntule'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
@@ -43,6 +44,12 @@ export function OgrenciBugun() {
   const [donutler, setDonutler] = useState<Donut[]>([])
   const [kocAdi, setKocAdi] = useState<string | null>(null)
   const [okunduIslenenId, setOkunduIslenenId] = useState<number | null>(null)
+  const [soruFormuAcik, setSoruFormuAcik] = useState(false)
+  const [soruMetin, setSoruMetin] = useState('')
+  const [soruDosya, setSoruDosya] = useState<File | null>(null)
+  const [soruGonderiyor, setSoruGonderiyor] = useState(false)
+  const [soruHata, setSoruHata] = useState<string | null>(null)
+  const [soruBilgi, setSoruBilgi] = useState<string | null>(null)
   const [soz, setSoz] = useState<string>(() => acilisSozu(sonGosterilenSoz()))
   const [hedef, setHedef] = useState<Hedef | null>(null)
   const [hedefGoster, setHedefGoster] = useState(false)
@@ -215,11 +222,36 @@ export function OgrenciBugun() {
     hedef?.soz?.trim() ||
     null
 
-  const okunmamislar = donutler.filter(x => x.okundu === null)
+  const okunmamislar = donutler.filter(x => x.okundu === null && x.yazan_id !== profil?.id)
   const gosterilenMesajlar =
     okunmamislar.length > 0
       ? okunmamislar.slice(0, 3)
-      : donutler.slice(0, 1)
+      : donutler.slice(0, 2)
+
+  async function kocaFotoGonder() {
+    if (!profil || soruGonderiyor) return
+    const temiz = soruMetin.trim() || (soruDosya ? 'Çözüm / soru fotoğrafı gönderdim.' : '')
+    if (temiz.length < 2) {
+      setSoruHata('Kısa bir not yaz ya da fotoğraf ekle.')
+      return
+    }
+    setSoruGonderiyor(true)
+    setSoruHata(null)
+    setSoruBilgi(null)
+    try {
+      const ekYol = soruDosya ? await veri.ekYukle(profil.id, soruDosya) : null
+      await veri.donutYaz(profil.id, temiz, ekYol)
+      setSoruMetin('')
+      setSoruDosya(null)
+      setSoruFormuAcik(false)
+      setSoruBilgi('Koçuna gönderildi.')
+      await yukle()
+    } catch (err) {
+      setSoruHata(hataMetni(err, 'Gönderilemedi.'))
+    } finally {
+      setSoruGonderiyor(false)
+    }
+  }
 
   async function mesajOkundu(donutId: number) {
     if (okunduIslenenId !== null) return
@@ -295,48 +327,129 @@ export function OgrenciBugun() {
         </button>
       </figure>
 
-      {gosterilenMesajlar.length > 0 && (
-        <section className="optik-kagit bolum-kutu koc-mesaj-panel" aria-label="Koçundan mesajlar">
-          <div className="koc-mesaj-panel__ust">
-            <div className="donut-karti__kimlik">
-              <span className="ders-etiketi">Koçundan mesaj</span>
-              {kocAdi && <span className="donut-karti__yazan">{kocAdi}</span>}
-              {okunmamislar.length > 0 && (
-                <span className="rozet rozet--yeni sayisal">{okunmamislar.length} yeni</span>
-              )}
-            </div>
-            {donutler.length > 1 && (
+      <section className="optik-kagit bolum-kutu koc-mesaj-panel" aria-label="Koçundan mesajlar ve soru gönderme">
+        <div className="koc-mesaj-panel__ust">
+          <div className="donut-karti__kimlik">
+            <span className="ders-etiketi">Koçumla mesajlar</span>
+            {kocAdi && <span className="donut-karti__yazan">{kocAdi}</span>}
+            {okunmamislar.length > 0 && (
+              <span className="rozet rozet--yeni sayisal">{okunmamislar.length} yeni</span>
+            )}
+          </div>
+          <div className="satir-dugmeler">
+            <button
+              type="button"
+              className="dugme dugme--ikincil dugme--kucuk"
+              aria-expanded={soruFormuAcik}
+              onClick={() => {
+                setSoruFormuAcik(v => !v)
+                setSoruHata(null)
+                setSoruBilgi(null)
+              }}
+            >
+              {soruFormuAcik ? 'Kapat' : '📷 Soru / fotoğraf gönder'}
+            </button>
+            {donutler.length > 2 && (
               <Link to="/program#notlar" className="baglanti-kucuk">
-                Tüm mesajlar ({donutler.length}) →
+                Tümü ({donutler.length}) →
               </Link>
             )}
           </div>
+        </div>
 
-          <div className="koc-mesaj-listesi">
-            {gosterilenMesajlar.map(m => (
-              <div
-                key={m.id}
-                className={m.okundu === null ? 'koc-mesaj-item koc-mesaj-item--yeni' : 'koc-mesaj-item'}
+        {soruBilgi && !soruFormuAcik && (
+          <p className="bilgi-kutusu" role="status">
+            {soruBilgi}
+          </p>
+        )}
+
+        {soruFormuAcik && (
+          <div className="form-yigin">
+            <div className="mesaj-yaz-satir">
+              <input
+                type="text"
+                className="girdi"
+                maxLength={500}
+                value={soruMetin}
+                disabled={soruGonderiyor}
+                placeholder="Yapamadığın soru ya da çözdüğün sayfa hakkında kısa not..."
+                aria-label="Koçuna not"
+                onChange={e => setSoruMetin(e.target.value)}
+              />
+              <label className="dugme dugme--ikincil dosya-sec-etiket">
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  capture="environment"
+                  disabled={soruGonderiyor}
+                  onChange={e => setSoruDosya(e.target.files?.[0] ?? null)}
+                />
+                <span>{soruDosya ? '📎 Seçildi' : '📷 Kamera / Dosya'}</span>
+              </label>
+              <button
+                type="button"
+                className="dugme dugme--ana"
+                disabled={soruGonderiyor}
+                onClick={() => void kocaFotoGonder()}
               >
-                <p className="koc-mesaj-item__metin">{m.metin}</p>
-                <div className="koc-mesaj-item__alt">
-                  <span className="ikincil-yazi sayisal">{zamanMetni(m.olusturma, simdi)}</span>
-                  {m.okundu === null && (
-                    <button
-                      type="button"
-                      className="dugme dugme--ana dugme--kucuk"
-                      disabled={okunduIslenenId === m.id}
-                      onClick={() => void mesajOkundu(m.id)}
-                    >
-                      {okunduIslenenId === m.id ? 'İşaretleniyor...' : 'Okudum ✓'}
-                    </button>
-                  )}
-                </div>
+                {soruGonderiyor ? 'Gönderiliyor...' : 'Gönder'}
+              </button>
+            </div>
+            {soruDosya && (
+              <div className="dosya-secili-satir">
+                <span className="ikincil-yazi">Seçilen: {soruDosya.name}</span>
+                <button
+                  type="button"
+                  className="baglanti-kucuk"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  onClick={() => setSoruDosya(null)}
+                >
+                  Kaldır
+                </button>
               </div>
-            ))}
+            )}
+            {soruHata && (
+              <p className="metin-hata" role="alert">
+                {soruHata}
+              </p>
+            )}
           </div>
-        </section>
-      )}
+        )}
+
+        {gosterilenMesajlar.length > 0 && (
+          <div className="koc-mesaj-listesi">
+            {gosterilenMesajlar.map(m => {
+              const benimMi = m.yazan_id === profil?.id
+              const yeniMi = m.okundu === null && !benimMi
+              return (
+                <div
+                  key={m.id}
+                  className={yeniMi ? 'koc-mesaj-item koc-mesaj-item--yeni' : 'koc-mesaj-item'}
+                >
+                  <p className="koc-mesaj-item__metin">
+                    {benimMi && <strong>Sen: </strong>}
+                    {m.metin}
+                  </p>
+                  {m.ek_yol && <EkGoruntule yol={m.ek_yol} />}
+                  <div className="koc-mesaj-item__alt">
+                    <span className="ikincil-yazi sayisal">{zamanMetni(m.olusturma, simdi)}</span>
+                    {yeniMi && (
+                      <button
+                        type="button"
+                        className="dugme dugme--ana dugme--kucuk"
+                        disabled={okunduIslenenId === m.id}
+                        onClick={() => void mesajOkundu(m.id)}
+                      >
+                        {okunduIslenenId === m.id ? 'İşaretleniyor...' : 'Okudum ✓'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {bugunSoru > 0 && (
         <div className="tempo-serit" role="status">

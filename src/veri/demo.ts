@@ -352,6 +352,7 @@ export function demoKaynagi(): VeriKaynagi {
   const denemeListesi: Deneme[] = []
   const kayitListesi: Kayit[] = []
   const hedefler = new Map<string, Hedef>()
+  const demoEkler = new Map<string, string>()
   const rutinListesi: GunlukRutin[] = [
     { ogrenci_id: 'ogrenci-1', tarih: bugun(), kitap_dk: 25, ekran_dk: 45, uyku_saati: '23:00', zorlayan: null },
     { ogrenci_id: 'ogrenci-1', tarih: gunEkle(bugun(), -1), kitap_dk: 30, ekran_dk: 60, uyku_saati: '23:15', zorlayan: 'Yeni nesil üslü ifadeler' },
@@ -1389,9 +1390,10 @@ export function demoKaynagi(): VeriKaynagi {
         .map(d => ({ ...d }))
     },
 
-    async donutYaz(ogrenciId, metin) {
+    async donutYaz(ogrenciId, metin, ekYol) {
       const ben = aktifKullanici()
-      if (!kocuMu(ben, ogrenciId)) {
+      const ogrenciKendisi = ben.rol === 'ogrenci' && ben.id === ogrenciId
+      if (!kocuMu(ben, ogrenciId) && !ogrenciKendisi) {
         throw new Error('Bu işlem için yetkin yok. Yalnız kendi öğrencine not yazabilirsin.')
       }
       const temiz = typeof metin === 'string' ? metin.trim() : ''
@@ -1405,14 +1407,31 @@ export function demoKaynagi(): VeriKaynagi {
         metin: temiz,
         okundu: null,
         olusturma: new Date().toISOString(),
+        ek_yol: ekYol ?? null,
       })
+    },
+
+    async ekYukle(ogrenciId, dosya) {
+      const yol = `${ogrenciId}/${Date.now()}-${dosya.name}`
+      demoEkler.set(yol, URL.createObjectURL(dosya))
+      return yol
+    },
+
+    async ekBaglantisi(yol) {
+      const mevcut = demoEkler.get(yol)
+      if (!mevcut) throw new Error('Deneme sürümünde ek dosya yenilenince temizlenir.')
+      return mevcut
     },
 
     async donutSil(id) {
       const ben = aktifKullanici()
       const indeks = donutListesi.findIndex(x => x.id === id)
       const mevcut = indeks >= 0 ? donutListesi[indeks] : undefined
-      if (!mevcut || mevcut.yazan_id !== ben.id || !kocuMu(ben, mevcut.ogrenci_id)) {
+      const izinli =
+        mevcut &&
+        mevcut.yazan_id === ben.id &&
+        (kocuMu(ben, mevcut.ogrenci_id) || (ben.rol === 'ogrenci' && mevcut.ogrenci_id === ben.id))
+      if (!izinli) {
         throw new Error('Dönüt silinemedi. Yalnız kendi yazdığını silebilirsin.')
       }
       donutListesi.splice(indeks, 1)

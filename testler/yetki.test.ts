@@ -203,6 +203,13 @@ describe('görev ve dönüt', () => {
     expect(await olarak(A, `select donut_okundu(${d}) as t`)).toEqual([{ t: true }])
     expect((await olarak(KOC1, `select okundu from donutler where id = ${d}`))[0].okundu).not.toBeNull()
   })
+  test('öğrenci kendi koçuna soru/fotoğraf gönderebilir, başkasınınkine gönderemez', async () => {
+    const [{ id: od }] = await olarak(A, `insert into donutler (ogrenci_id, metin, ek_yol) values ('${A}', 'Bu soruyu yapamadım', '${A}/soru.jpg') returning id`)
+    expect(od).toBeGreaterThan(0)
+    await expect(olarak(A, `insert into donutler (ogrenci_id, metin) values ('${B}', 'Merhaba')`)).rejects.toThrow()
+    expect(await olarak(A, `delete from donutler where id = ${d} returning id`)).toEqual([])
+    expect(await olarak(A, `delete from donutler where id = ${od} returning id`)).toHaveLength(1)
+  })
   test('giriş yapmayan okuyamaz ve işlev çağıramaz', async () => {
     for (const sql of ['select * from gorevler', 'select * from donutler', `select gorev_isaretle(${g}, true)`, `select donut_okundu(${d})`, `select off_gun_belirle('${A}', 7)`])
       await expect(olarak(null, sql)).rejects.toThrow(/permission denied/)

@@ -45,10 +45,14 @@ export interface GunlukRutin {
 export interface YeniGorev {
   tarih: string; ders_id: number | null; konu_id: number | null; baslik: string
   hedef_soru: number | null; hedef_dk: number | null; aciklama: string | null
+  ek_yol?: string | null
 }
 /** tamamlandi: öğrencinin işaretlediği an ya da null. */
 export interface Gorev extends YeniGorev { id: number; ogrenci_id: string; tamamlandi: string | null }
-export interface Donut { id: number; ogrenci_id: string; yazan_id: string | null; metin: string; okundu: string | null; olusturma: string }
+export interface Donut {
+  id: number; ogrenci_id: string; yazan_id: string | null; metin: string
+  okundu: string | null; olusturma: string; ek_yol?: string | null
+}
 /** dogru + yanlis + bos = dersin deneme_soru sayısı. */
 export interface DenemeSonucu { ders_id: number; dogru: number; yanlis: number; bos: number }
 /** Yalnız girilen dersler bulunur (branş denemesi olabilir); en az bir ders. Tarih 2026-08-01 ile bugün arası. */
@@ -94,7 +98,11 @@ export interface VeriKaynagi {
   gorevIsaretle(id: number, bitti: boolean): Promise<void>
   /** Yeniden eskiye. */
   donutler(ogrenciId: string): Promise<Donut[]>
-  donutYaz(ogrenciId: string, metin: string): Promise<void>
+  donutYaz(ogrenciId: string, metin: string, ekYol?: string | null): Promise<void>
+  /** Fotoğraf/PDF yükler ve saklanan yolu döndürür. */
+  ekYukle(ogrenciId: string, dosya: File): Promise<string>
+  /** Özel ek dosyasını açmak için kısa süreli imzalı bağlantı üretir. */
+  ekBaglantisi(yol: string): Promise<string>
   /** Yalnız yazan. */
   donutSil(id: number): Promise<void>
   donutOkundu(id: number): Promise<void>

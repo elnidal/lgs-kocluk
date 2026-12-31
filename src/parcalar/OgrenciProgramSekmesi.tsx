@@ -89,6 +89,8 @@ export function OgrenciProgramSekmesi({
   const [hedefSoruStr, setHedefSoruStr] = useState('')
   const [hedefDkStr, setHedefDkStr] = useState('')
   const [aciklama, setAciklama] = useState('')
+  const [gorevDosya, setGorevDosya] = useState<File | null>(null)
+  const [gorevEkYol, setGorevEkYol] = useState<string | null>(null)
   const [seciliOgrenciler, setSeciliOgrenciler] = useState<Set<string>>(() => new Set())
   const [formKaydediyor, setFormKaydediyor] = useState(false)
   const [formHatasi, setFormHatasi] = useState<string | null>(null)
@@ -181,6 +183,8 @@ export function OgrenciProgramSekmesi({
     setHedefSoruStr('')
     setHedefDkStr('')
     setAciklama('')
+    setGorevDosya(null)
+    setGorevEkYol(null)
     setSeciliOgrenciler(new Set())
     setFormHatasi(null)
     setProgramBilgi(null)
@@ -197,6 +201,8 @@ export function OgrenciProgramSekmesi({
     setHedefSoruStr(g.hedef_soru !== null ? String(g.hedef_soru) : '')
     setHedefDkStr(g.hedef_dk !== null ? String(g.hedef_dk) : '')
     setAciklama(g.aciklama ?? '')
+    setGorevDosya(null)
+    setGorevEkYol(g.ek_yol ?? null)
     setSeciliOgrenciler(new Set())
     setFormHatasi(null)
     setProgramBilgi(null)
@@ -303,12 +309,20 @@ export function OgrenciProgramSekmesi({
     setFormKaydediyor(true)
     try {
       if (formHedef.tip === 'duzenle') {
-        await veri.gorevGuncelle(formHedef.gorev.id, govde)
+        const yuklenenYol = gorevDosya ? await veri.ekYukle(ogrenci.id, gorevDosya) : gorevEkYol
+        await veri.gorevGuncelle(formHedef.gorev.id, { ...govde, ek_yol: yuklenenYol })
         setFormHedef(null)
         setProgramBilgi('Görev güncellendi.')
       } else {
         const hedefOgrenciler = [ogrenci.id, ...Array.from(seciliOgrenciler)]
-        await veri.gorevEkle(hedefOgrenciler, [govde])
+        if (gorevDosya) {
+          for (const oid of hedefOgrenciler) {
+            const yol = await veri.ekYukle(oid, gorevDosya)
+            await veri.gorevEkle([oid], [{ ...govde, ek_yol: yol }])
+          }
+        } else {
+          await veri.gorevEkle(hedefOgrenciler, [govde])
+        }
         setFormHedef(null)
         setProgramBilgi(
           hedefOgrenciler.length > 1
@@ -610,6 +624,46 @@ export function OgrenciProgramSekmesi({
             placeholder="Kısa yönlendirme yazabilirsin..."
             disabled={formKaydediyor}
           />
+        </div>
+
+        <div className="alan">
+          <span className="alan__alt-etiket">Çalışma kâğıdı / fotoğraf / PDF (isteğe bağlı)</span>
+          <div className="satir-dugmeler">
+            <label className="dugme dugme--ikincil dugme--kucuk dosya-sec-etiket">
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                disabled={formKaydediyor}
+                onChange={e => setGorevDosya(e.target.files?.[0] ?? null)}
+              />
+              <span>{gorevDosya ? '📎 Dosya değiştir' : '📷 Fotoğraf / PDF ekle'}</span>
+            </label>
+            {gorevDosya ? (
+              <>
+                <span className="ikincil-yazi">{gorevDosya.name}</span>
+                <button
+                  type="button"
+                  className="baglanti-kucuk"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  onClick={() => setGorevDosya(null)}
+                >
+                  Kaldır
+                </button>
+              </>
+            ) : gorevEkYol ? (
+              <>
+                <span className="ikincil-yazi">Mevcut ek var</span>
+                <button
+                  type="button"
+                  className="baglanti-kucuk"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  onClick={() => setGorevEkYol(null)}
+                >
+                  Eki kaldır
+                </button>
+              </>
+            ) : null}
+          </div>
         </div>
 
         {eklemeMi && digerOgrenciler.length > 0 && (

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Donut, Profil } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import { hataMetni, zamanMetni } from '../yardimcilar'
+import { EkGoruntule } from './EkGoruntule'
 
 const HIZLI_MESAJLAR = [
   'Bugünkü çalışman çok iyi gidiyor, aynen devam!',
@@ -31,6 +32,7 @@ export function KocMesajKutusu({
   const [donutler, setDonutler] = useState<Donut[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [metin, setMetin] = useState('')
+  const [dosya, setDosya] = useState<File | null>(null)
   const [gonderiyor, setGonderiyor] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
   const [bilgi, setBilgi] = useState<string | null>(null)
@@ -54,17 +56,19 @@ export function KocMesajKutusu({
   async function gonder(e: FormEvent) {
     e.preventDefault()
     if (!yazabilir || gonderiyor) return
-    const temiz = metin.trim()
+    const temiz = metin.trim() || (dosya ? 'Ek dosya gönderildi.' : '')
     if (temiz.length < 2) {
-      setHata('En az 2 karakterlik bir mesaj yaz.')
+      setHata('En az 2 karakterlik bir mesaj yaz ya da fotoğraf/PDF ekle.')
       return
     }
     setGonderiyor(true)
     setHata(null)
     setBilgi(null)
     try {
-      await veri.donutYaz(ogrenci.id, temiz)
+      const ekYol = dosya ? await veri.ekYukle(ogrenci.id, dosya) : null
+      await veri.donutYaz(ogrenci.id, temiz, ekYol)
       setMetin('')
+      setDosya(null)
       setBilgi('Mesajın gönderildi — öğrenci ana ekranında hemen görecek.')
       await yukle()
     } catch (err) {
@@ -125,10 +129,32 @@ export function KocMesajKutusu({
                 setHata(null)
               }}
             />
+            <label className="dugme dugme--ikincil dosya-sec-etiket">
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                disabled={gonderiyor}
+                onChange={e => setDosya(e.target.files?.[0] ?? null)}
+              />
+              <span>{dosya ? '📎 Seçildi' : '📷 Ek'}</span>
+            </label>
             <button type="submit" className="dugme dugme--ana" disabled={gonderiyor}>
               {gonderiyor ? 'Gönderiliyor...' : 'Gönder'}
             </button>
           </div>
+          {dosya && (
+            <div className="dosya-secili-satir">
+              <span className="ikincil-yazi">Ek: {dosya.name}</span>
+              <button
+                type="button"
+                className="baglanti-kucuk"
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                onClick={() => setDosya(null)}
+              >
+                Kaldır
+              </button>
+            </div>
+          )}
 
           {hata && (
             <p className="metin-hata" role="alert">
@@ -161,6 +187,7 @@ export function KocMesajKutusu({
                   </div>
                 </div>
                 <p className="hizli-mesaj-satir__metin">{d.metin}</p>
+                {d.ek_yol && <EkGoruntule yol={d.ek_yol} />}
               </div>
             )
           })}

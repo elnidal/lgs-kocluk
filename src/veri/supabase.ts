@@ -1,5 +1,6 @@
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js'
 import { EPOSTA_ALANI, SUPABASE_ANAHTARI, SUPABASE_URL } from '../ayar'
+import { ekHazirla } from '../ekDosya'
 import type { Profil, VeriKaynagi } from './arayuz'
 
 const PROFIL = 'id, ad_soyad, kullanici_adi, rol, koc_id, aktif, off_gun'
@@ -103,7 +104,7 @@ export function supabaseKaynagi(): VeriKaynagi {
     },
     async gorevler(id, baslangic, bitis) {
       return al(await sb.from('gorevler')
-        .select('id, ogrenci_id, tarih, ders_id, konu_id, baslik, hedef_soru, hedef_dk, aciklama, tamamlandi')
+        .select('id, ogrenci_id, tarih, ders_id, konu_id, baslik, hedef_soru, hedef_dk, aciklama, tamamlandi, ek_yol')
         .eq('ogrenci_id', id).gte('tarih', baslangic).lte('tarih', bitis).order('tarih').order('id'))
     },
     async gorevEkle(ogrenciler, gorevler) {
@@ -116,10 +117,30 @@ export function supabaseKaynagi(): VeriKaynagi {
       if (!al(await sb.rpc('gorev_isaretle', { gorev: id, bitti }))) throw new Error(GOREV_YOK)
     },
     async donutler(id) {
-      return al(await sb.from('donutler').select('id, ogrenci_id, yazan_id, metin, okundu, olusturma')
+      return al(await sb.from('donutler').select('id, ogrenci_id, yazan_id, metin, okundu, olusturma, ek_yol')
         .eq('ogrenci_id', id).order('olusturma', { ascending: false }))
     },
-    async donutYaz(ogrenci_id, metin) { al(await sb.from('donutler').insert({ ogrenci_id, metin: metin.trim() })) },
+    async donutYaz(ogrenci_id, metin, ek_yol) {
+      al(await sb.from('donutler').insert({ ogrenci_id, metin: metin.trim(), ek_yol: ek_yol ?? null }))
+    },
+    async ekYukle(ogrenciId, dosya) {
+      const { blob, uzanti, tur } = await ekHazirla(dosya)
+      const ad = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${uzanti}`
+      const yol = `${ogrenciId}/${ad}`
+      const { error } = await sb.storage.from('ekler').upload(yol, blob, { contentType: tur, upsert: false })
+      if (error) {
+        console.error(error)
+        throw new Error('Dosya yüklenemedi. En çok 5 MB fotoğraf ya da PDF deneyebilirsin.')
+      }
+      return yol
+    },
+    async ekBaglantisi(yol) {
+      const { data, error } = await sb.storage.from('ekler').createSignedUrl(yol, 600)
+      if (error || !data?.signedUrl) {
+        throw new Error('Ek dosya açılamadı.')
+      }
+      return data.signedUrl
+    },
     async donutSil(id) { degisti(al(await sb.from('donutler').delete().eq('id', id).select('id')), 'Dönüt silinemedi. Yalnız kendi yazdığını silebilirsin.') },
     async donutOkundu(id) { al(await sb.rpc('donut_okundu', { donut: id })) },
     async ogrenciOzetleri() { return al(await sb.from('ogrenci_ozet').select('*').order('ad_soyad')) },

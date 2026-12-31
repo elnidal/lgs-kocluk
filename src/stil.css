@@ -5101,3 +5101,55 @@ button.kpi-kutu:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Fotoğraf / PDF Ekleri ===== */
+.dosya-sec-etiket {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dosya-sec-etiket input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.dosya-secili-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ek-goruntule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ek-goruntule__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ek-goruntule__resim {
+  max-width: 100%;
+  max-height: 420px;
+  width: auto;
+  align-self: flex-start;
+  border-radius: 10px;
+  border: 1px solid var(--cizgi);
+  object-fit: contain;
+  background: var(--zemin);
+}
