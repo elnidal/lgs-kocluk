@@ -1,6 +1,6 @@
 import { gunEkle } from './tarih'
 import type { AnalizGirdisi, Deneme, DenemeSonucu, Ders, Kayit, OgrenciOzet } from './veri/arayuz'
-import { gunFarki, haftaPazartesi, netHesapla, netMetni, uyariDurumu } from './yardimcilar'
+import { gunFarki, haftaPazartesi, netHesapla, netMetni, okulSinaviMi, uyariDurumu } from './yardimcilar'
 
 /** Uyarı eşikleri. Bir haftalık denemeden sonra buradan ayarlanır. */
 export const ESIK = {
@@ -177,7 +177,9 @@ export function dersDagilimi(kayitlar: readonly Kayit[], dersler: readonly Ders[
 /** Soru çözülen konular, doğruluğu en düşük olandan başlayarak. */
 export function konuTablosu(kayitlar: readonly Kayit[]): (Toplam & { ders_id: number; konu_id: number })[] {
   const gruplar = new Map<number, Kayit[]>()
-  for (const k of kayitlar) gruplar.set(k.konu_id, [...(gruplar.get(k.konu_id) ?? []), k])
+  for (const k of kayitlar) {
+    if (!okulSinaviMi(k)) gruplar.set(k.konu_id, [...(gruplar.get(k.konu_id) ?? []), k])
+  }
   return [...gruplar].map(([konu_id, liste]) => ({ konu_id, ders_id: liste[0]!.ders_id, ...topla(liste) }))
     .filter(k => k.soru > 0)
     .sort((x, y) => x.dogru / x.soru - y.dogru / y.soru || y.soru - x.soru)

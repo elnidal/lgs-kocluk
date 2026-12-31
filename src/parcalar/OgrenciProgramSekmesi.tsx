@@ -902,11 +902,11 @@ export function OgrenciProgramSekmesi({
           digerOgrenciler={digerOgrenciler}
           simdi={simdi}
           haftaBasi={haftaBasi}
-          onKaydet={async (ogrenciIdler, yeniGorevler) => {
-            await veri.gorevEkle(ogrenciIdler, yeniGorevler)
+          onKaydet={async atamalar => {
+            await veri.gorevDagit(atamalar)
             await haftayiYukle(haftaBasi)
             setProgramBilgi(
-              `${ogrenciIdler.length > 1 ? `${ogrenciIdler.length} öğrenciye toplam ` : ''}${yeniGorevler.length * ogrenciIdler.length} görev eklendi.`,
+              `${atamalar.length > 1 ? `${atamalar.length} öğrenciye toplam ` : ''}${atamalar.reduce((t, a) => t + a.gorevler.length, 0)} görev eklendi.`,
             )
           }}
           onKapat={() => setTopluAcik(false)}

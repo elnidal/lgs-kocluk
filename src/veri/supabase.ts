@@ -108,7 +108,10 @@ export function supabaseKaynagi(): VeriKaynagi {
         .eq('ogrenci_id', id).gte('tarih', baslangic).lte('tarih', bitis).order('tarih').order('id'))
     },
     async gorevEkle(ogrenciler, gorevler) {
-      const satirlar = ogrenciler.flatMap(ogrenci_id => gorevler.map(g => ({ ...g, ogrenci_id })))
+      await this.gorevDagit(ogrenciler.map(ogrenci_id => ({ ogrenci_id, gorevler })))
+    },
+    async gorevDagit(atamalar) {
+      const satirlar = atamalar.flatMap(({ ogrenci_id, gorevler }) => gorevler.map(g => ({ ...g, ogrenci_id })))
       if (satirlar.length) al(await sb.from('gorevler').insert(satirlar))
     },
     async gorevGuncelle(id, g) { degisti(al(await sb.from('gorevler').update(g).eq('id', id).select('id')), GOREV_YOK) },

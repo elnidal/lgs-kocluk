@@ -445,6 +445,36 @@ export function isoHaftaGunu(tarih: string): number {
   return g === 0 ? 7 : g
 }
 
+/** Toplu görevin yazılacağı günler; offGun verilirse o hafta günü atlanır. Aralık ters ya da 31 günden uzunsa boş. */
+export function gorevGunleri(baslangic: string, bitis: string, offGun: number | null): string[] {
+  if (!baslangic || !bitis || bitis < baslangic) return []
+  const fark = gunFarki(baslangic, bitis)
+  if (fark > 30) return []
+  return Array.from({ length: fark + 1 }, (_, i) => gunEkle(baslangic, i)).filter(
+    t => !offGun || isoHaftaGunu(t) !== offGun,
+  )
+}
+
+/** Haftanın bugünden sonraki kalan kısmı; o kısım bittiyse (hafta sonu "hafta içi" gibi) gelecek haftanınki. Geçmiş gün vermez. */
+export function kalanHaftaAraligi(simdi: string, sonGun: 5 | 7): { baslangic: string; bitis: string } {
+  const pazartesi = haftaPazartesi(simdi)
+  const bitis = gunEkle(pazartesi, sonGun - 1)
+  return simdi <= bitis
+    ? { baslangic: simdi, bitis }
+    : { baslangic: gunEkle(pazartesi, 7), bitis: gunEkle(bitis, 7) }
+}
+
+const OKUL_SINAVI = /^Okul sınav(ı: |ına çalışıldı$)/
+
+/** Okul sınavı kaydının notu; okulSinaviMi bu biçimi tanır. */
+export const okulSinaviNotu = (not: string): string =>
+  (not.trim() ? `Okul sınavı: ${not.trim()}` : 'Okul sınavına çalışıldı').slice(0, 500)
+
+/** Veritabanı her kayıtta konu ister; okul sınavı kaydındaki konu yer tutucudur, gösterilmez ve konu tablosuna girmez. */
+export function okulSinaviMi(k: { dogru: number; yanlis: number; bos: number; aciklama: string | null }): boolean {
+  return k.dogru + k.yanlis + k.bos === 0 && OKUL_SINAVI.test(k.aciklama ?? '')
+}
+
 export function offGunAdi(gun: number | null | undefined): string | null {
   if (!gun) return null
   return HAFTA_GUN_SECENEKLERI.find(x => x.deger === gun)?.ad ?? null

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Ders, Konu, YeniKayit } from '../veri/arayuz'
-import { hataMetni, kisaDersAdi } from '../yardimcilar'
+import { hataMetni, kisaDersAdi, okulSinaviNotu } from '../yardimcilar'
 
 const SURELER = [20, 30, 45, 60, 90] as const
 
@@ -34,13 +34,12 @@ export function OkulSinaviKarti({
       setHata('Süre 1 ile 720 dakika arasında olmalı.')
       return
     }
+    // Yer tutucu: veritabanı konu ister, listeler bunun yerine "Okul sınavı" gösterir (okulSinaviMi).
     const konu = konular.find(k => k.ders_id === dersId)
     if (!konu) {
       setHata('Seçili ders için konu bulunamadı.')
       return
     }
-    const temizNot = notMetni.trim()
-    const aciklama = temizNot ? `Okul sınavı: ${temizNot}` : 'Okul sınavına çalışıldı'
 
     setKaydediyor(true)
     try {
@@ -53,7 +52,7 @@ export function OkulSinaviKarti({
         dogru: 0,
         yanlis: 0,
         bos: 0,
-        aciklama: aciklama.slice(0, 500),
+        aciklama: okulSinaviNotu(notMetni),
       })
       onKapat()
     } catch (err) {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { Kayit } from '../veri/arayuz'
-import { sureBicimle } from '../yardimcilar'
+import { okulSinaviMi, sureBicimle } from '../yardimcilar'
 import { OnayCubugu } from './Durumlar'
 
 interface KayitSatiriProps {
@@ -39,7 +39,7 @@ export function KayitSatiri({
       <div className="kayit-satiri__ust">
         <div className="kayit-satiri__baslik-grup">
           <span className="ders-etiketi">{dersAdi}</span>
-          <h3 className="kayit-satiri__konu">{konuAdi}</h3>
+          <h3 className="kayit-satiri__konu">{okulSinaviMi(kayit) ? 'Okul sınavı' : konuAdi}</h3>
         </div>
         <div className="kayit-satiri__sayilar sayisal">
           <span className="kayit-satiri__sure">{sureBicimle(kayit.sure_dk)}</span>

@@ -47,6 +47,7 @@ export interface YeniGorev {
   hedef_soru: number | null; hedef_dk: number | null; aciklama: string | null
   ek_yol?: string | null
 }
+export interface GorevAtamasi { ogrenci_id: string; gorevler: YeniGorev[] }
 /** tamamlandi: öğrencinin işaretlediği an ya da null. */
 export interface Gorev extends YeniGorev { id: number; ogrenci_id: string; tamamlandi: string | null }
 export interface Donut {
@@ -91,6 +92,8 @@ export interface VeriKaynagi {
   /** Tarih aralığı (iki uç dahil), tarihe sonra ekleniş sırasına göre. */
   gorevler(ogrenciId: string, baslangic: string, bitis: string): Promise<Gorev[]>
   /** Her görevi her öğrenciye ekler; biri olmazsa hiçbiri eklenmez. Yalnız koçu ya da yönetici. */
+  /** Her öğrenciye kendi görev listesini tek işlemde yazar: ya hepsi eklenir ya hiçbiri. */
+  gorevDagit(atamalar: GorevAtamasi[]): Promise<void>
   gorevEkle(ogrenciIdler: string[], gorevler: YeniGorev[]): Promise<void>
   gorevGuncelle(id: number, g: YeniGorev): Promise<void>
   gorevSil(id: number): Promise<void>

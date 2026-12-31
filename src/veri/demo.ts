@@ -1312,21 +1312,23 @@ export function demoKaynagi(): VeriKaynagi {
     },
 
     async gorevEkle(ogrenciIdler, yeniGorevler) {
-      const ben = aktifKullanici()
-      if (ogrenciIdler.length === 0 || yeniGorevler.length === 0) return
+      await this.gorevDagit(ogrenciIdler.map(ogrenci_id => ({ ogrenci_id, gorevler: yeniGorevler })))
+    },
 
-      for (const ogrenciId of ogrenciIdler) {
+    async gorevDagit(atamalar) {
+      const ben = aktifKullanici()
+      for (const { ogrenci_id: ogrenciId } of atamalar) {
         if (!kocuMu(ben, ogrenciId)) {
           throw new Error('Bu işlem için yetkin yok. Yalnız kendi öğrencine görev ekleyebilirsin.')
         }
       }
-      for (const g of yeniGorevler) {
+      for (const g of atamalar.flatMap(a => a.gorevler)) {
         gorevDogrula(g)
       }
 
       const eklenecekler: Gorev[] = []
-      for (const ogrenciId of ogrenciIdler) {
-        for (const g of yeniGorevler) {
+      for (const { ogrenci_id: ogrenciId, gorevler } of atamalar) {
+        for (const g of gorevler) {
           eklenecekler.push({
             id: sonrakiGorevId++,
             ogrenci_id: ogrenciId,

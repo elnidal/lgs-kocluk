@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { gunEkle } from '../tarih'
-import type { Ders, Profil, YeniGorev } from '../veri/arayuz'
-import { gunFarki, haftaPazartesi, hataMetni, isoHaftaGunu, kisaDersAdi, offGunAdi } from '../yardimcilar'
+import type { Ders, GorevAtamasi, Profil, YeniGorev } from '../veri/arayuz'
+import { gorevGunleri, gunFarki, haftaPazartesi, hataMetni, kalanHaftaAraligi, kisaDersAdi, offGunAdi } from '../yardimcilar'
 
 interface GorevTaslak {
   anahtar: number
@@ -47,7 +47,7 @@ export function TopluGorevFormu({
   digerOgrenciler: readonly Profil[]
   simdi: string
   haftaBasi: string
-  onKaydet: (ogrenciIdler: string[], gorevler: YeniGorev[]) => Promise<void>
+  onKaydet: (atamalar: GorevAtamasi[]) => Promise<void>
   onKapat: () => void
 }) {
   const [baslangic, setBaslangic] = useState(simdi)
@@ -63,23 +63,27 @@ export function TopluGorevFormu({
 
   const buPazartesi = haftaPazartesi(simdi)
 
-  function tarihListesiHesapla(): string[] {
-    if (!baslangic || !bitis || bitis < baslangic) return []
-    const fark = gunFarki(baslangic, bitis)
-    if (fark > 30) return []
-    const gunler: string[] = []
-    for (let i = 0; i <= fark; i++) {
-      const t = gunEkle(baslangic, i)
-      if (offAtla && offGun && isoHaftaGunu(t) === offGun) continue
-      gunler.push(t)
-    }
-    return gunler
-  }
-
-  const hedefGunler = tarihListesiHesapla()
+  const seciliOgrenciler = [
+    { id: ogrenci.id, ad: ogrenci.ad_soyad, offGun },
+    ...digerOgrenciler
+      .filter(o => seciliDiger.has(o.id))
+      .map(o => ({ id: o.id, ad: o.ad_soyad, offGun: o.off_gun ?? null })),
+  ]
+  const offluOgrenciler = seciliOgrenciler.filter(o => o.offGun)
+  // Her öğrencinin off günü ayrı olabilir; gün listesi öğrenci bazında çıkar.
+  const plan = seciliOgrenciler.map(o => ({
+    ogrenciId: o.id,
+    gunler: gorevGunleri(baslangic, bitis, offAtla ? o.offGun : null),
+  }))
+  const toplamGun = plan.reduce((t, p) => t + p.gunler.length, 0)
   const gecerliSatirSayisi = satirlar.filter(s => s.baslik.trim().length >= 2).length
-  const toplamGorev = hedefGunler.length * gecerliSatirSayisi
-  const toplamOgrenci = 1 + seciliDiger.size
+  const toplamGorev = toplamGun * gecerliSatirSayisi
+  const gunSayilari = new Set(plan.map(p => p.gunler.length))
+
+  function aralikSec(a: { baslangic: string; bitis: string }) {
+    setBaslangic(a.baslangic)
+    setBitis(a.bitis)
+  }
 
   function hapEkle(h: (typeof HAZIR_HAPLAR)[number]) {
     setHata(null)
@@ -116,7 +120,7 @@ export function TopluGorevFormu({
       setHata('Tek seferde en çok 31 günlük tarih aralığı seçebilirsin.')
       return
     }
-    if (hedefGunler.length === 0) {
+    if (toplamGun === 0) {
       setHata('Seçili aralıkta görev eklenecek gün kalmadı (off gününü kontrol et).')
       return
     }
@@ -154,14 +158,16 @@ export function TopluGorevFormu({
       return
     }
 
-    const tumGorevler: YeniGorev[] = hedefGunler.flatMap(tarih =>
-      temizGorevler.map(g => ({ ...g, tarih })),
-    )
-    const ogrenciIdler = [ogrenci.id, ...seciliDiger]
+    const atamalar: GorevAtamasi[] = plan
+      .filter(p => p.gunler.length > 0)
+      .map(p => ({
+        ogrenci_id: p.ogrenciId,
+        gorevler: p.gunler.flatMap(tarih => temizGorevler.map(g => ({ ...g, tarih }))),
+      }))
 
     setKaydediyor(true)
     try {
-      await onKaydet(ogrenciIdler, tumGorevler)
+      await onKaydet(atamalar)
       onKapat()
     } catch (err) {
       setHata(hataMetni(err, 'Görevler eklenemedi.'))
@@ -203,22 +209,16 @@ export function TopluGorevFormu({
         <button
           type="button"
           className="ders-hap"
-          onClick={() => {
-            setBaslangic(buPazartesi)
-            setBitis(gunEkle(buPazartesi, 4))
-          }}
+          onClick={() => aralikSec(kalanHaftaAraligi(simdi, 5))}
         >
-          Hafta içi (Pzt–Cum)
+          Hafta içi (cumaya kadar)
         </button>
         <button
           type="button"
           className="ders-hap"
-          onClick={() => {
-            setBaslangic(buPazartesi)
-            setBitis(gunEkle(buPazartesi, 6))
-          }}
+          onClick={() => aralikSec(kalanHaftaAraligi(simdi, 7))}
         >
-          Bu hafta (7 gün)
+          Bu hafta (pazara kadar)
         </button>
         <button
           type="button"
@@ -262,7 +262,7 @@ export function TopluGorevFormu({
         </div>
       </div>
 
-      {offGun && (
+      {offluOgrenciler.length > 0 && (
         <label className="toplu-off-onay">
           <input
             type="checkbox"
@@ -271,7 +271,8 @@ export function TopluGorevFormu({
             disabled={kaydediyor}
           />
           <span>
-            Öğrencinin off gününü (<strong>{offGunAdi(offGun)}</strong>) otomatik atla
+            Off günlerini otomatik atla (
+            <strong>{offluOgrenciler.map(o => `${o.ad}: ${offGunAdi(o.offGun)}`).join(', ')}</strong>)
           </span>
         </label>
       )}
@@ -409,10 +410,11 @@ export function TopluGorevFormu({
       )}
 
       <p className="bilgi-kutusu sayisal" role="status">
-        {hedefGunler.length} gün × {gecerliSatirSayisi} görev
-        {toplamOgrenci > 1 ? ` × ${toplamOgrenci} öğrenci` : ''} ={' '}
-        <strong>{toplamGorev * toplamOgrenci} görev</strong> eklenecek
-        {offAtla && offGun ? ` (${offGunAdi(offGun)} off günü atlanır).` : '.'}
+        {gunSayilari.size === 1
+          ? `${plan[0]!.gunler.length} gün × ${gecerliSatirSayisi} görev${plan.length > 1 ? ` × ${plan.length} öğrenci` : ''}`
+          : `${plan.length} öğrenci, off günlerine göre ayrı günler`}{' '}
+        = <strong>{toplamGorev} görev</strong> eklenecek
+        {offAtla && offluOgrenciler.length > 0 ? ' (off günleri atlanır).' : '.'}
       </p>
 
       {hata && (
@@ -429,7 +431,7 @@ export function TopluGorevFormu({
         >
           {kaydediyor
             ? 'Görevler ekleniyor...'
-            : `${toplamGorev * toplamOgrenci} görevi kaydet`}
+            : `${toplamGorev} görevi kaydet`}
         </button>
         <button
           type="button"
