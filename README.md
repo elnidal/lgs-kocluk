@@ -31,6 +31,8 @@ Terminalde çıkan adresi aç, **Öğrenci**, **Öğretmen** ya da **Yönetici**
 
 Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+Yedek alma ve geri dönüş: [docs/yedek.md](docs/yedek.md)
+
 ## Neler yaptık
 
 | Aşama | İçinde ne var |
