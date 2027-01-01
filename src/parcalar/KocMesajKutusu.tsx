@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import type { Donut, Profil } from '../veri/arayuz'
 import { useOturum } from '../veri/baglam'
 import { hataMetni, zamanMetni } from '../yardimcilar'
+import { baglantiCoz } from '../baglanti'
+import { BaglantiliMetin } from './BaglantiliMetin'
 import { EkGoruntule } from './EkGoruntule'
 
 const HIZLI_MESAJLAR = [
@@ -32,6 +34,7 @@ export function KocMesajKutusu({
   const [donutler, setDonutler] = useState<Donut[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [metin, setMetin] = useState('')
+  const [adres, setAdres] = useState('')
   const [dosya, setDosya] = useState<File | null>(null)
   const [gonderiyor, setGonderiyor] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
@@ -56,9 +59,19 @@ export function KocMesajKutusu({
   async function gonder(e: FormEvent) {
     e.preventDefault()
     if (!yazabilir || gonderiyor) return
-    const temiz = metin.trim() || (dosya ? 'Ek dosya gönderildi.' : '')
-    if (temiz.length < 2) {
-      setHata('En az 2 karakterlik bir mesaj yaz ya da fotoğraf/PDF ekle.')
+    const baglanti = adres.trim() ? baglantiCoz(adres) : null
+    if (adres.trim() && !baglanti) {
+      setHata('Video bağlantısı geçerli görünmüyor. Videoda "Paylaş > Bağlantıyı kopyala" ile aldığın adresi yapıştır.')
+      return
+    }
+    const yazi = metin.trim() || (baglanti ? 'Bunu senin için seçtim:' : dosya ? 'Ek dosya gönderildi.' : '')
+    if (yazi.length < 2) {
+      setHata('En az 2 karakterlik bir mesaj yaz ya da video, fotoğraf, PDF ekle.')
+      return
+    }
+    const temiz = baglanti ? `${yazi}\n${baglanti.url}` : yazi
+    if (temiz.length > 2000) {
+      setHata('Mesaj ve bağlantı birlikte çok uzun. Mesajı ya da bağlantıyı kısalt.')
       return
     }
     setGonderiyor(true)
@@ -68,6 +81,7 @@ export function KocMesajKutusu({
       const ekYol = dosya ? await veri.ekYukle(ogrenci.id, dosya) : null
       await veri.donutYaz(ogrenci.id, temiz, ekYol)
       setMetin('')
+      setAdres('')
       setDosya(null)
       setBilgi('Mesajın gönderildi — öğrenci ana ekranında hemen görecek.')
       await yukle()
@@ -113,6 +127,27 @@ export function KocMesajKutusu({
                 {m}
               </button>
             ))}
+          </div>
+
+          <div className="alan">
+            <label htmlFor="mesaj-video" className="alan__alt-etiket">
+              Video bağlantısı (isteğe bağlı)
+            </label>
+            <input
+              id="mesaj-video"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              className="girdi"
+              maxLength={900}
+              value={adres}
+              disabled={gonderiyor}
+              placeholder="Beğendiğin videonun adresini yapıştır"
+              onChange={e => {
+                setAdres(e.target.value)
+                setHata(null)
+              }}
+            />
           </div>
 
           <div className="mesaj-yaz-satir">
@@ -186,7 +221,7 @@ export function KocMesajKutusu({
                     <span className="ikincil-yazi sayisal">{zamanMetni(d.olusturma, simdi)}</span>
                   </div>
                 </div>
-                <p className="hizli-mesaj-satir__metin">{d.metin}</p>
+                <BaglantiliMetin metin={d.metin} className="hizli-mesaj-satir__metin" />
                 {d.ek_yol && <EkGoruntule yol={d.ek_yol} />}
               </div>
             )

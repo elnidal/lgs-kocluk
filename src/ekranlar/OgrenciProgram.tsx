@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { BaglantiliMetin } from '../parcalar/BaglantiliMetin'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { bugun, gunEkle } from '../tarih'
@@ -465,7 +466,7 @@ export function OgrenciProgram() {
                       {zamanMetni(d.olusturma, simdi)}
                     </span>
                   </div>
-                  <p className="donut-karti__metin">{d.metin}</p>
+                  <BaglantiliMetin metin={d.metin} className="donut-karti__metin" />
                 </article>
               )
             })}

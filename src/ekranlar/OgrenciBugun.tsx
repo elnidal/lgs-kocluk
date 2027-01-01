@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnaEkranaEkle } from '../parcalar/AnaEkranaEkle'
+import { BaglantiliMetin } from '../parcalar/BaglantiliMetin'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
 import { EkGoruntule } from '../parcalar/EkGoruntule'
 import { GorevSatiri } from '../parcalar/GorevSatiri'
 import { GunlukRutinKarti } from '../parcalar/GunlukRutinKarti'
+import { Karsilama } from '../parcalar/Karsilama'
 import { KayitSatiri } from '../parcalar/KayitSatiri'
 import { OkulSinaviKarti } from '../parcalar/OkulSinaviKarti'
 import { OptikHafta } from '../parcalar/OptikHafta'
@@ -270,6 +272,14 @@ export function OgrenciBugun() {
 
   return (
     <div className="sayfa-yigin">
+      {profil && (
+        <Karsilama
+          ogrenciId={profil.id}
+          adSoyad={profil.ad_soyad}
+          tarih={simdi}
+          yeniMesaj={okunmamislar.length}
+        />
+      )}
       <section className="sayfa-ust">
         <div>
           <p className="ikincil-yazi">{tarihBasligi(simdi, simdi)}</p>
@@ -426,10 +436,11 @@ export function OgrenciBugun() {
                   key={m.id}
                   className={yeniMi ? 'koc-mesaj-item koc-mesaj-item--yeni' : 'koc-mesaj-item'}
                 >
-                  <p className="koc-mesaj-item__metin">
-                    {benimMi && <strong>Sen: </strong>}
-                    {m.metin}
-                  </p>
+                  <BaglantiliMetin
+                    metin={m.metin}
+                    className="koc-mesaj-item__metin"
+                    once={benimMi ? <strong>Sen: </strong> : undefined}
+                  />
                   {m.ek_yol && <EkGoruntule yol={m.ek_yol} />}
                   <div className="koc-mesaj-item__alt">
                     <span className="ikincil-yazi sayisal">{zamanMetni(m.olusturma, simdi)}</span>

@@ -25,6 +25,26 @@ export const SOZLER = [
   'Sen çalıştıkça hayalin biraz daha tanıdık bir yere dönüşür.',
 ] as const
 
+/** Günün ilk açılışındaki karşılama penceresinde görünür. Yeni cümle eklemek için satır eklemek yeter. */
+export const KARSILAMALAR = [
+  'Biliyorum, yoruluyorsun. Ama sonu çok güzel olacak.',
+  'Bugün de buradasın ya, en zor kısmı hallettin bile.',
+  'Her şeyi bugün bitirmen gerekmiyor. Bir soruyla başla, gerisi gelir.',
+  'Bazen ilerlemiyormuş gibi hissedersin. İlerliyorsun, biz görüyoruz.',
+  'Yorulduğunda dur, bir nefes al. Kaldığın yer seni bekler.',
+  'Haziranda dönüp bugüne bakacaksın ve iyi ki devam etmişim diyeceksin.',
+  'Dün nasıl geçtiyse geçti. Bugün yepyeni bir sayfa.',
+  'Bu yolda yalnız değilsin. Takıldığın yerde koçuna yaz.',
+  'Zor günlerin de emeğin sayılır. Seninle gurur duyuyoruz.',
+  'Kimse senden kusursuz olmanı beklemiyor. Denemen yeter.',
+] as const
+
+/** Her gün bir sonraki karşılama cümlesi; ilki yayına girdiği gün başlar. */
+export function gununKarsilamasi(tarih: string): string {
+  const n = KARSILAMALAR.length
+  return KARSILAMALAR[((gunFarki('2027-01-01', tarih) % n) + n) % n]!
+}
+
 /** Her gün bir sonraki söz; aynı gün herkes aynı sözü görür. */
 export function gununSozu(tarih: string): string {
   const n = SOZLER.length

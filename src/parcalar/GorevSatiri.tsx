@@ -1,5 +1,6 @@
 import type { Gorev } from '../veri/arayuz'
 import { sureBicimle } from '../yardimcilar'
+import { BaglantiliMetin } from './BaglantiliMetin'
 import { OnayCubugu } from './Durumlar'
 import { EkGoruntule } from './EkGoruntule'
 
@@ -142,7 +143,7 @@ export function GorevSatiri({
           )}
 
           {gorev.aciklama && (
-            <p className="gorev-satiri__aciklama">{gorev.aciklama}</p>
+            <BaglantiliMetin metin={gorev.aciklama} className="gorev-satiri__aciklama" />
           )}
 
           {gorev.ek_yol && <EkGoruntule yol={gorev.ek_yol} />}

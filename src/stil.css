@@ -5153,3 +5153,127 @@ button.kpi-kutu:hover {
   object-fit: contain;
   background: var(--zemin);
 }
+
+/* ===== Mesaj ve görevlerdeki video / site bağlantısı ===== */
+.baglanti-karti {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 16px 8px 8px;
+  border: 1px solid var(--gul);
+  border-radius: 10px;
+  background: var(--kagit);
+  color: var(--kursun);
+}
+
+.baglanti-karti:hover {
+  background: var(--acik-gul);
+  text-decoration: none;
+}
+
+.baglanti-karti__isaret {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gul);
+  color: var(--kagit);
+}
+
+.baglanti-karti__yazi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* ===== Günün ilk açılışındaki karşılama penceresi ===== */
+.karsilama {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--kagit);
+  color: var(--kursun);
+  overflow: auto;
+  box-shadow: 0 24px 60px rgba(8, 14, 23, 0.35);
+}
+
+.karsilama::backdrop {
+  background: rgba(8, 14, 23, 0.6);
+}
+
+.karsilama__ic {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 24px 24px;
+  border-top: 10px solid var(--gul);
+}
+
+.karsilama__baslik {
+  font-size: 34px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* Öğrencinin adı, cevap kâğıdındaki gibi kabarcık kabarcık dolar. */
+.karsilama__kodlama {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.karsilama__kabarcik {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--gul);
+  border-radius: 50%;
+  background: var(--gul);
+  color: var(--kagit);
+  font-family: var(--form-yazi);
+  font-size: 16px;
+  font-weight: 700;
+  animation: karsilamaDol 260ms ease-out backwards;
+}
+
+@keyframes karsilamaDol {
+  from {
+    background: transparent;
+    color: var(--gul);
+  }
+}
+
+.karsilama__soz {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.karsilama__mesaj {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--acik-gul);
+  font-weight: 600;
+}
+
+.karsilama__dugme {
+  width: 100%;
+  min-height: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karsilama__kabarcik {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BosDurum, HataKutusu, OnayCubugu, Yukleniyor } from './Durumlar'
 import { GorevSatiri } from './GorevSatiri'
+import { BaglantiliMetin } from './BaglantiliMetin'
 import { TopluGorevFormu } from './TopluGorevFormu'
 import { bugun, gunEkle } from '../tarih'
 import type { Ders, Donut, Gorev, Konu, Profil, YeniGorev } from '../veri/arayuz'
@@ -621,7 +622,7 @@ export function OgrenciProgramSekmesi({
             maxLength={500}
             value={aciklama}
             onChange={e => setAciklama(e.target.value)}
-            placeholder="Kısa yönlendirme yazabilirsin..."
+            placeholder="Kısa yönlendirme yaz; istersen video adresi yapıştır..."
             disabled={formKaydediyor}
           />
         </div>
@@ -1075,7 +1076,7 @@ export function OgrenciProgramSekmesi({
                     </span>
                   </div>
 
-                  <p className="donut-karti__metin">{d.metin}</p>
+                  <BaglantiliMetin metin={d.metin} className="donut-karti__metin" />
 
                   {silebilir && (
                     <div className="donut-karti__alt">
