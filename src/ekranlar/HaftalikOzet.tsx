@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { agirlikliNet, dersDagilimi, topla, uyarilar, yuzde } from '../analiz'
 import type { Uyari } from '../analiz'
+import { OZET_EN_AZ_GUN, haftaOzetiKur } from '../haftaOzeti'
 import { BosDurum, HataKutusu, Yukleniyor } from '../parcalar/Durumlar'
+import { HaftaHikayesi } from '../parcalar/HaftaHikayesi'
 import { UyariListesi } from '../parcalar/UyariListesi'
 import { bugun, gunEkle } from '../tarih'
 import type {
@@ -88,6 +90,7 @@ export function HaftalikOzet() {
   const [analizHatasi, setAnalizHatasi] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState<string | null>(null)
+  const [kartlarAcik, setKartlarAcik] = useState(false)
 
   const istekRef = useRef(0)
 
@@ -231,6 +234,8 @@ export function HaftalikOzet() {
   const bitenGorevSayisi = gorevler.filter(g => g.tamamlandi !== null).length
   const goreceEtiket = haftaEtiketi(haftaBasi, simdi)
   const sonrakiDevreDisi = haftaBasi >= buHaftaBasi
+  // Az kayıtlı eski haftada gösterecek kart yok.
+  const kartlarVar = ogrenciGorunumu && (haftaBasi === buHaftaBasi || buToplam.gun >= OZET_EN_AZ_GUN)
 
   let uyariListesi: Uyari[] = []
   let uyariBilgiYok: string | null = null
@@ -298,8 +303,23 @@ export function HaftalikOzet() {
               Sonraki hafta →
             </button>
           </div>
+          {kartlarVar && (
+            <button type="button" className="dugme dugme--ana ozet-kartlar-dugme" onClick={() => setKartlarAcik(true)}>
+              Haftanı kartlarla izle
+            </button>
+          )}
         </section>
       </div>
+
+      {kartlarAcik && (
+        <HaftaHikayesi
+          hafta={haftaOzetiKur({
+            ogrenci, pazartesi: haftaBasi, simdi, kayitlar, dersler, gorevler, donutler,
+            adBul: kisi => profilMap.get(kisi) ?? null,
+          })}
+          onKapat={() => setKartlarAcik(false)}
+        />
+      )}
 
       {!ogrenciGorunumu && (
         <UyariListesi

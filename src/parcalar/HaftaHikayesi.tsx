@@ -1,25 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { OZET_EN_AZ_GUN } from '../haftaOzeti'
+import type { HaftaOzeti } from '../haftaOzeti'
 import { sureBicimle } from '../yardimcilar'
 import './hafta-hikayesi.css'
 
-export interface HaftaOzeti {
-  ad: string
-  aralik: string
-  dk: number
-  /** Pazartesiden pazara, o gün çözülen soru. Soru girilmeden çalışılan gün için null. */
-  gunler: readonly (number | null)[]
-  calisilanGun: readonly boolean[]
-  /** Çoktan aza. */
-  dersler: readonly { ad: string; soru: number }[]
-  /** Geçen hafta kayıt yoksa null. */
-  gecenSoru: number | null
-  gorev: { biten: number; toplam: number }
-  kocNotu: { yazan: string; metin: string } | null
-}
-
-/** Daha az gün çalışan öğrenciye özet yerine kısa bir davet gösterilir. */
-export const OZET_EN_AZ_GUN = 3
 const EKRAN_MS = 7000
 const CIZIM_MS = 2400
 const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
@@ -114,7 +99,9 @@ function GunCizimi({ hafta, t }: { hafta: HaftaOzeti; t: number }) {
       onceki = { x, y }
       return { x, y, oran: uzunluk(yol) }
     })
-    const toplam = n.at(-1)!.oran
+    // Kalem pazardan sonra kenardan çıkar, günün sayısını kapatmaz.
+    yol += `C345 ${onceki.y} 365 ${onceki.y - 20} 390 ${onceki.y - 30}`
+    const toplam = uzunluk(yol)
     return { d: yol, noktalar: n.map(p => ({ ...p, oran: p.oran / toplam })) }
   }, [hafta])
   return (
@@ -122,9 +109,9 @@ function GunCizimi({ hafta, t }: { hafta: HaftaOzeti; t: number }) {
       <Iz d={d} t={t}>
         {noktalar.map((p, i) => (
           <g key={i}>
-            <Kabarcik x={p.x} y={p.y} r={21} dolu={hafta.calisilanGun[i] ? sinirla((t - p.oran) * 20 + (t === 1 ? 1 : 0)) : 0} />
+            <Kabarcik x={p.x} y={p.y} r={21} dolu={hafta.gunler[i] !== null ? sinirla((t - p.oran) * 20 + (t === 1 ? 1 : 0)) : 0} />
             <text x={p.x} y={308} className="hh-yazi hh-yazi--orta">{GUNLER[i]}</text>
-            {hafta.calisilanGun[i] && hafta.gunler[i] !== null && t >= p.oran && (
+            {(hafta.gunler[i] ?? 0) > 0 && t >= p.oran && (
               <text x={p.x} y={p.y + 5} className="hh-yazi hh-yazi--orta hh-yazi--ic">{hafta.gunler[i]}</text>
             )}
           </g>
@@ -166,12 +153,14 @@ interface Ekran { zemin: 'acik' | 'beyaz' | 'yesil'; baslik: string; alt?: strin
 
 function ekranlariKur(h: HaftaOzeti, bastan: () => void, kapat: () => void): Ekran[] {
   const soru = h.gunler.reduce<number>((n, s) => n + (s ?? 0), 0)
-  const gun = h.calisilanGun.filter(Boolean).length
+  const gun = h.gunler.filter(s => s !== null).length
+  const suruyor = h.durum === 'suruyor'
+  const donem = h.durum === 'gecmis' ? 'O hafta' : 'Bu hafta'
   if (gun < OZET_EN_AZ_GUN) {
     return [{
       zemin: 'acik',
-      baslik: 'Yeni hafta, yeni başlangıç.',
-      alt: `${gun > 0 ? `Geçen hafta ${gun} gün çalışma girdin. ` : ''}Haftada ${OZET_EN_AZ_GUN} gün girince özetin burada açılır.`,
+      baslik: suruyor ? 'Haftan yeni başlıyor.' : 'Yeni hafta, yeni başlangıç.',
+      alt: `${gun > 0 ? `${donem} ${gun} gün çalışma girdin. ` : ''}Bir haftada ${OZET_EN_AZ_GUN} gün girince kartların burada açılır.`,
       cizim: t => (
         <>
           <svg viewBox="0 0 360 200" className="hh-cizim" aria-hidden="true">
@@ -180,19 +169,20 @@ function ekranlariKur(h: HaftaOzeti, bastan: () => void, kapat: () => void): Ekr
               {[84, 180, 276].map((x, i) => <Kabarcik key={x} x={x} y={120} r={30} dolu={i < gun ? t : 0} />)}
             </Iz>
           </svg>
-          <div className="hh-dugmeler"><button type="button" className="hh-dugme hh-dugme--koyu" onClick={kapat}>Hadi başlayalım</button></div>
+          <div className="hh-dugmeler"><button type="button" className="hh-dugme hh-dugme--koyu" onClick={kapat}>Tamam</button></div>
         </>
       ),
     }]
   }
-  const birim = soru <= 480 ? 10 : soru <= 960 ? 20 : 50
-  const enCokDers = h.dersler[0]
-  const fark = h.gecenSoru === null ? null : soru - h.gecenSoru
+  const birim = soru <= 480 ? 10 : soru <= 960 ? 20 : soru <= 2400 ? 50 : 100
+  const ilk = h.dersler[0]
+  // İki ders başa baş ise "en çok" denmez.
+  const enCokDers = ilk && ilk.soru !== h.dersler[1]?.soru ? ilk : null
   const liste: Ekran[] = []
   if (soru > 0) {
     liste.push({
       zemin: 'acik',
-      baslik: `Bu hafta ${soru} soru çözdün.`,
+      baslik: `${donem} ${soru} soru çözdün.`,
       alt: `${sureBicimle(h.dk)} çalıştın. Her kabarcık ${birim} soru.`,
       cizim: t => <SoruCizimi soru={soru} birim={birim} t={t} />,
     })
@@ -200,55 +190,58 @@ function ekranlariKur(h: HaftaOzeti, bastan: () => void, kapat: () => void): Ekr
   liste.push({
     zemin: 'beyaz',
     baslik: gun === 7 ? 'Her gün masaya oturdun.' : `${gun} gün masaya oturdun.`,
-    alt: gun === 7 ? 'Yedi günün yedisi de dolu.' : 'Boş kalan günler de dinlenme hakkın.',
+    alt: gun === 7 ? 'Yedi günün yedisi de dolu.' : suruyor ? 'Hafta daha bitmedi.' : 'Boş kalan günler de dinlenme hakkın.',
     cizim: t => <GunCizimi hafta={h} t={t} />,
   })
-  if (enCokDers) {
+  if (ilk) {
     liste.push({
       zemin: 'acik',
-      baslik: `En çok ${enCokDers.ad} çalıştın.`,
+      baslik: enCokDers ? `En çok ${enCokDers.ad} çalıştın.` : 'Derslere göre soruların.',
       cizim: t => <CubukCizimi satirlar={h.dersler.slice(0, 4).map((d, i) => ({ ...d, ana: i === 0 }))} t={t} />,
     })
   }
-  if (h.gecenSoru !== null && fark !== null) {
+  const fark = h.oncekiSoru === null ? null : soru - h.oncekiSoru
+  // Yarım hafta, tam haftayla karşılaştırılıp eksik gösterilmez.
+  if (h.oncekiSoru !== null && fark !== null && soru > 0 && !(suruyor && fark <= 0)) {
+    const oncekiSoru = h.oncekiSoru
     liste.push({
       zemin: 'beyaz',
-      baslik: fark > 0 ? `Geçen haftadan ${fark} soru fazla.` : fark === 0 ? 'Geçen haftayla aynı tempodasın.' : 'Bu hafta daha sakin geçti.',
-      alt: fark > 0 ? 'Yalnız kendi geçen haftanla yarışıyorsun.' : fark === 0 ? 'İstikrar en zor iş, sen yapıyorsun.' : 'Her hafta aynı olmaz. Önemli olan yolda kalman.',
+      baslik: fark > 0 ? `Önceki haftadan ${fark} soru fazla.` : fark === 0 ? 'Önceki haftayla aynı tempodasın.' : `${donem} daha sakin geçti.`,
+      alt: fark > 0 ? 'Yalnız kendi önceki haftanla yarışıyorsun.' : fark === 0 ? 'İstikrar en zor iş, sen yapıyorsun.' : 'Her hafta aynı olmaz. Önemli olan yolda kalman.',
       cizim: t => (
-        <CubukCizimi t={t} satirlar={[{ ad: 'Geçen hafta', soru: h.gecenSoru!, ana: false }, { ad: 'Bu hafta', soru, ana: true }]} />
+        <CubukCizimi t={t} satirlar={[{ ad: 'Önceki hafta', soru: oncekiSoru, ana: false }, { ad: donem, soru, ana: true }]} />
       ),
     })
   }
   liste.push({
     zemin: 'yesil',
-    baslik: 'Haftanın özeti hazır.',
+    baslik: suruyor ? 'Şimdilik haftan böyle.' : 'Haftanın özeti.',
     cizim: t => (
       <>
         <article className="hh-kart">
           <h3>{h.ad}</h3>
-          <p>{h.aralik} haftası</p>
+          <p>{h.aralik}</p>
           <div className="hh-kart__buyuk">
-            <strong>{soru}</strong> soru
+            {soru > 0 ? <><strong>{soru}</strong> soru</> : <><strong>{gun}</strong> gün</>}
             <svg viewBox="0 0 280 36" aria-hidden="true">
               <Iz d="M4 14C70 6 150 8 214 12S260 18 226 21 120 22 130 29 190 28 226 28" t={t} />
             </svg>
           </div>
           <dl>
             <div><dt>süre</dt><dd>{sureBicimle(h.dk)}</dd></div>
-            <div><dt>çalıştığın gün</dt><dd>{gun} gün</dd></div>
+            {soru > 0 && <div><dt>çalıştığın gün</dt><dd>{gun} gün</dd></div>}
             {enCokDers && <div><dt>en çok</dt><dd>{enCokDers.ad}</dd></div>}
             {h.gorev.toplam > 0 && <div><dt>biten görev</dt><dd>{h.gorev.biten} / {h.gorev.toplam}</dd></div>}
           </dl>
           {h.kocNotu && (
             <blockquote>
               <p>{h.kocNotu.metin}</p>
-              <footer>Koçun {h.kocNotu.yazan}</footer>
+              <footer>{h.kocNotu.yazan ?? 'Öğretmenin'}</footer>
             </blockquote>
           )}
         </article>
         <div className="hh-dugmeler">
-          <button type="button" className="hh-dugme hh-dugme--koyu" onClick={kapat}>Yeni haftaya başla</button>
+          <button type="button" className="hh-dugme hh-dugme--koyu" onClick={kapat}>Tamam</button>
           <button type="button" className="hh-dugme" onClick={bastan}>Baştan izle</button>
         </div>
       </>

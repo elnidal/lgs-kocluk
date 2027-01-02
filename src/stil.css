@@ -2042,6 +2042,11 @@ h3,
   font-size: 13px;
 }
 
+.ozet-kartlar-dugme {
+  width: 100%;
+  margin-top: 12px;
+}
+
 .hafta-gezgin__orta {
   display: flex;
   flex-direction: column;
