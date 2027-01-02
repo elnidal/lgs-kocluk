@@ -1,0 +1,89 @@
+/* Haftanın özeti: kendi sabit renkleri var, açık ve koyu temada aynı görünür. */
+.hh {
+  --hh-murekkep: #17251D;
+  --hh-yesil: #1FA557;
+  --hh-zemin: #E6F7EC;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: var(--hh-zemin);
+  color: var(--hh-murekkep);
+  color-scheme: light;
+}
+.hh--beyaz { --hh-zemin: #FFFFFF; }
+.hh--yesil { --hh-zemin: #1FA557; }
+
+.hh-sayfa {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 460px);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: max(16px, env(safe-area-inset-top)) 0 max(20px, env(safe-area-inset-bottom));
+  overflow-x: clip;
+}
+
+.hh-ust { display: flex; align-items: center; gap: 12px; padding: 0 12px 0 24px; }
+.hh-ilerleme { display: flex; flex: 1; gap: 5px; }
+.hh-ilerleme span { flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(23, 37, 29, 0.2); }
+.hh-ilerleme i { display: block; height: 100%; border-radius: 3px; background: var(--hh-murekkep); }
+
+.hh button { cursor: pointer; }
+.hh button:focus-visible { outline: 3px solid var(--hh-murekkep); outline-offset: 3px; }
+.hh-kapat { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.hh svg { display: block; }
+.hh-kapat svg, .hh-gezinme svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.hh-govde { display: flex; flex: 1; flex-direction: column; padding-top: 20px; }
+.hh-govde h2 { padding: 0 24px; font-family: var(--form-yazi); font-size: clamp(42px, 13.5vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.01em; text-wrap: balance; }
+.hh--yesil h2 { font-size: clamp(36px, 10.6vw, 48px); }
+.hh-alt { padding: 12px 24px 0; font-size: 19px; line-height: 1.4; }
+.hh-sahne { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 20px; padding: 28px 0 20px; }
+
+.hh-cizim { width: 100%; height: auto; overflow: visible; }
+.hh-iz { fill: none; stroke: var(--hh-murekkep); stroke-width: 5; stroke-linecap: round; }
+.hh-kabarcik { fill: #FFFFFF; stroke: var(--hh-murekkep); stroke-width: 3; }
+.hh-kabarcik--dolu { fill: var(--hh-yesil); }
+.hh-kalem__dis { fill: none; stroke: #17251D; stroke-width: 3; stroke-linejoin: round; }
+.hh-kalem__cizgi { stroke: #FFFFFF; stroke-width: 3; opacity: 0.6; }
+.hh-cubuk { fill: #FFFFFF; stroke: var(--hh-murekkep); stroke-width: 3; }
+.hh-cubuk--ana { fill: var(--hh-yesil); }
+.hh-eksik { fill: none; stroke: var(--hh-murekkep); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0.1 10; }
+.hh-yazi { fill: var(--hh-murekkep); font-family: var(--form-yazi); font-size: 18px; font-weight: 600; }
+.hh-yazi--sayi { font-weight: 700; font-size: 22px; }
+.hh-yazi--buyuk { font-size: 21px; }
+.hh-yazi--buyuk .hh-yazi--sayi { font-size: 30px; }
+.hh-yazi--orta { text-anchor: middle; font-size: 16px; }
+.hh-yazi--ic { font-size: 15px; font-weight: 700; }
+
+.hh-gezinme { display: flex; justify-content: center; gap: 14px; }
+.hh-gezinme button { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(23, 37, 29, 0.1); }
+.hh-gezinme button:disabled { opacity: 0.35; cursor: default; }
+
+.hh-dugmeler { display: flex; gap: 10px; padding: 0 24px; }
+.hh-dugme { min-height: 50px; padding: 0 16px; white-space: nowrap; border: 2.5px solid var(--hh-murekkep); border-radius: 24px; background: none; font-size: 16px; font-weight: 600; }
+.hh-dugme--koyu { flex: 1; background: var(--hh-murekkep); color: #FFFFFF; }
+
+.hh-kart { margin: 0 24px; padding: 22px 22px 20px; border-radius: 18px; background: #FFFFFF; overflow: hidden; }
+.hh-kart h3 { font-size: 26px; line-height: 1.1; }
+.hh-kart__buyuk { position: relative; margin: 14px 0 6px; font-family: var(--form-yazi); font-size: 26px; font-weight: 600; }
+.hh-kart__buyuk strong { font-size: 84px; line-height: 0.85; letter-spacing: -0.02em; }
+.hh-kart__buyuk svg { width: 100%; margin-top: 4px; overflow: visible; }
+.hh-kart dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding-top: 14px; border-top: 2px solid rgba(23, 37, 29, 0.15); }
+.hh-kart dl div { display: flex; flex-direction: column-reverse; }
+.hh-kart dt { font-size: 14px; }
+.hh-kart dd { font-family: var(--form-yazi); font-size: 23px; font-weight: 700; line-height: 1.15; }
+.hh-kart blockquote { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: #E6F7EC; }
+.hh-kart blockquote p { font-weight: 600; }
+.hh-kart blockquote footer { margin-top: 2px; font-size: 14px; }
+
+@media (max-height: 720px) {
+  .hh-govde { padding-top: 10px; }
+  .hh-govde h2 { font-size: clamp(36px, 11vw, 46px); }
+  .hh-sahne { padding: 16px 0 12px; }
+}
